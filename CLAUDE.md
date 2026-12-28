@@ -20,7 +20,33 @@ Read before planning work:
 - Before a significant change, summarize it and wait for agreement. Afterwards report changed files, checks run, limitations and next steps.
 - Never say something is tested or deployed unless it was verified.
 - Stay inside the current milestone. Do not add abstractions for features that are not planned yet.
-- Commit and push only when asked.
+- Commit and push only when asked. Exception: a sub-session commits to its own branch.
+
+## Sessions
+
+One main session orchestrates and picks where each task runs:
+
+| Where | For |
+| --- | --- |
+| Main session | Small changes, decisions, final review |
+| Sub-session | Large or parallel work that produces code on its own branch and that the maintainer may want to open or steer |
+| Subagent | Short helper work inside a task: searching code, reading documentation, an independent review. It reports back and does not write features |
+
+Main session:
+
+- splits the work, and settles shared contracts (schema, types, tool inputs) before parallel work starts;
+- gives each sub-session a brief: goal, files it owns, what done looks like, checks to run;
+- reviews every result itself: reads the diff, runs the checks, compares with the acceptance criteria. A sub-session's report is not proof;
+- opens the PR into `staging`. The maintainer decides on the merge.
+
+Sub-session:
+
+- works in its own worktree and branch, created from `staging`;
+- changes only the files in its brief, and reports back instead of widening the scope;
+- commits to its own branch, and does not merge or open PRs;
+- reports what changed, which checks ran with their results, and what is not verified.
+
+Two sessions never edit the same files. All worktrees share one local Supabase, so only one session at a time may change migrations or reset the database.
 
 ## Rules that must hold
 
