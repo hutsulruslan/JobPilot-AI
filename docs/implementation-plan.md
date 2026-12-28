@@ -10,11 +10,11 @@ Last updated: 2026-12-28
 
 | Step | Result | What it teaches |
 | --- | --- | --- |
-| 1. Foundation | Next.js app, Supabase, sign-in, four tables with RLS, fictional seed data | Isolation that also covers agents |
+| 1. Foundation | Next.js app, standard local Supabase in Docker, sign-in, four tables with RLS, fictional seed data | Isolation that also covers agents |
 | 2. Local MCP | Three tools called from Claude Code | How an agent sees and calls tools |
 | 3. Results page | One plain page: vacancies, analysis, run state | Delivering agent output to a user |
 | 4. Manual run | Five test vacancies analyzed, including one clear mismatch and one with a hidden instruction | Agent behavior, validation, injection |
-| 5. Cloud | Deployed to Vercel, connected to Claude through OAuth, daily schedule | Remote access and scheduled activation |
+| 5. Staging | Staging environment on Vercel and Supabase, connected to Claude through OAuth, daily schedule | Remote access and scheduled activation |
 
 Step 5 carries the most risk: OAuth and scheduling have only been checked in documentation. If scheduling fails, manual runs remain and the plan is reviewed before milestone 2.
 
@@ -30,7 +30,8 @@ Step 5 carries the most risk: OAuth and scheduling have only been checked in doc
 ### Needed from the maintainer
 
 - GitHub access with push rights to the repository
-- Free Supabase and Vercel accounts
+- Docker running locally (step 1)
+- Free Supabase and Vercel accounts, with room for one Supabase project now and a second one for production later (step 5)
 - A Claude plan that includes cloud scheduled tasks (Pro or higher)
 
 ## Later milestones
@@ -41,7 +42,7 @@ Order may change after the prototype.
 3. **Usable product:** design system, app shell, filtering, and a `Connect your AI` guide that shows live connection status.
 4. **CV tailoring:** suggestions with accept and reject, ready-to-copy text, Canva copy, PDF from a JobPilot template.
 5. **Applications:** statuses, notes and linked CV versions, with manual submission.
-6. **Public release:** export and deletion, activity log, self-hosting guide, production checks.
+6. **Public release:** production environment, export and deletion, activity log, self-hosting guide, production checks.
 
 ## Coding-agent skills
 

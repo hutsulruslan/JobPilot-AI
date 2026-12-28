@@ -70,6 +70,42 @@ All four have an owner and RLS. Claude reports the trigger type itself, so treat
 - Local development may use a seeded test user's session. That path must not exist in a deployed build.
 - The service role is not used by MCP tools.
 
+## Environments
+
+| Environment | App | Supabase | Data |
+| --- | --- | --- | --- |
+| Local | Developer machine | Standard local stack in Docker | Fictional |
+| Staging | Vercel project `staging` | Free project 1 | Fictional |
+| Production | Vercel project `production` | Free project 2 | Real |
+
+Production is created just before the first real use. The prototype needs only local and staging.
+
+### Local
+
+The standard Supabase stack runs in Docker through its CLI, with all default services, including Studio for browsing the database.
+
+```sh
+supabase start
+```
+
+Plain Postgres is not enough: sign-in, `auth.uid()` and the roles behind RLS come from Supabase, so isolation tests need the real thing.
+
+### Staging
+
+Staging is a separate Vercel project, not a preview deployment. On Hobby, custom environments are not available, previews are protected by a Vercel login by default, and cron runs only on production deployments. Claude needs a stable public address, and collection needs cron.
+
+Each environment has its own database, auth settings, secrets and Claude connector. Real data is never copied to staging.
+
+### Promotion
+
+```text
+task branch → PR → staging (deploys to staging) → PR → main (deploys to production)
+```
+
+`main` is production. Merge `staging` into `main` with a merge commit, not a squash, so the two branches do not drift apart. An urgent fix made on `main` is merged back into `staging`.
+
+Database migrations follow the same path: local, staging, then production. A migration that has reached staging is never edited; a new one is added.
+
 ## Prompt injection
 
 A vacancy can contain text aimed at the agent. Defenses:
@@ -95,5 +131,10 @@ Checked on 2026-12-28 against documentation, not yet in practice.
 | --- | --- |
 | Claude cloud scheduled tasks need Pro or higher, can use connectors, and are in research preview | [Claude Code docs](https://code.claude.com/docs/en/routines) |
 | Vercel Hobby cron runs once a day, at any point within the chosen hour | [Vercel docs](https://vercel.com/docs/cron-jobs/usage-and-pricing) |
-| Supabase Free includes the OAuth server; projects pause after a week of inactivity | [Pricing](https://supabase.com/pricing), [OAuth server](https://supabase.com/docs/guides/auth/oauth-server) |
+| Vercel cron runs only on production deployments | [Vercel docs](https://vercel.com/docs/cron-jobs/manage-cron-jobs) |
+| Vercel custom environments need Pro; by default previews are protected and production domains are public | [Environments](https://vercel.com/docs/deployments/environments), [Protection](https://vercel.com/docs/deployment-protection) |
+| Supabase Free allows two active projects, includes the OAuth server, and pauses projects after a week of inactivity | [Pricing](https://supabase.com/pricing), [OAuth server](https://supabase.com/docs/guides/auth/oauth-server) |
+| `supabase start` runs all services by default and needs a Docker-compatible runtime | [CLI reference](https://supabase.com/docs/reference/cli/supabase-start), [Local development](https://supabase.com/docs/guides/local-development) |
+
+Still to confirm in step 5 of the prototype: linking one repository to two Vercel projects, each with its own production branch.
 | Djinni serves a public RSS feed that can be filtered by technology | [Feed](https://djinni.co/jobs/rss/), fetched directly |
