@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Environment and secrets
+.env*
+!.env.example
+*.pem
+
+# Vercel and Supabase local state
+.vercel/
+supabase/.temp/
+supabase/.branches/
+
+# Claude Code personal settings
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# Personal documents: this repository is public
+/private/
+
+# Tests, logs, OS and editor files
+coverage/
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
