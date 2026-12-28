@@ -38,3 +38,4 @@ Next.js (App Router), React, TypeScript, Tailwind CSS plus custom CSS, Lucide Re
 
 - No shadcn/ui. Components are our own.
 - Database changes go through versioned migrations.
+- Environments: local, staging, production. Branch from `staging` and open PRs into `staging`; `staging` goes to `main` (production) by a separate PR. Merge only when the maintainer says so. Only production holds real data.
