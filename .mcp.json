@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "jobpilot": {
+      "type": "http",
+      "url": "http://localhost:3000/api/mcp",
+      "headersHelper": "node scripts/mcp-local-headers.mjs"
+    }
+  }
+}
