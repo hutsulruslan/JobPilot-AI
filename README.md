@@ -6,7 +6,7 @@ An open-source career workspace. JobPilot stores your profile, vacancies and app
 
 ## Run locally
 
-You need Node.js 22.12 or newer and Docker.
+You need Node.js 22.20 or newer and Docker.
 
 ```sh
 npm install
@@ -15,16 +15,29 @@ npm run env:local   # writes .env.local
 npm run dev         # http://localhost:3000
 ```
 
-Sign in as `olena@example.test` or `marko@example.test` with the password `jobpilot-local`. Both are fictional and exist only in the local database.
+Sign in as `john@example.test` or `jane@example.test` with the password `jobpilot-local`. Both are fictional and exist only in the local database.
 
 | Command | Does |
 | --- | --- |
 | `npm run lint`, `npm run typecheck` | Static checks |
-| `npm test` | Proves that users cannot reach each other's data. Needs local Supabase |
+| `npm test` | Tests data isolation, analysis runs, the MCP tools and the login redirect. Needs local Supabase and `.env.local`, but no running app |
 | `npm run db:reset` | Recreates the local database from migrations and seed data |
 | `npm run db:types` | Regenerates database types after a migration |
 
 Database browser: http://127.0.0.1:54323.
+
+## Connect Claude Code locally
+
+You need [Claude Code](https://code.claude.com/docs/en/setup) installed and signed in. The repository has an `.mcp.json` that connects it to the app on your machine as John Doe.
+
+1. Start the database and the app as described above. The app must run on port 3000.
+2. Run `claude` in the repository folder. Trust the folder and approve the `jobpilot` server when asked.
+3. Check with `/mcp` that `jobpilot` is connected and offers three tools.
+4. Ask Claude to analyze your pending vacancies in JobPilot.
+
+Claude Code gets a fresh token from `scripts/mcp-local-headers.mjs` on every connection. If the server fails to connect, run `node scripts/mcp-local-headers.mjs`: it prints the reason. When it works, it prints a token, so do not share the output.
+
+An analysis changes the local data. `npm run db:reset` restores it.
 
 ## Documentation
 

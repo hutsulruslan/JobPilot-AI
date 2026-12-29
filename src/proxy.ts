@@ -6,5 +6,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // The MCP endpoint checks its own bearer token and must answer 401, not redirect.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/mcp$).*)"],
 };

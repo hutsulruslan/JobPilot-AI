@@ -61,14 +61,14 @@ isOneToOne: false
                   ]
                 },"vacancies": {
                   Row: {
-                    "attempts": number,"claim_expires_at": string | null,"claimed_by_run_id": string | null,"company": string,"created_at": string,"description": string,"id": string,"source": string,"status": string,"title": string,"url": string | null,"user_id": string
+                    "attempts": number,"claim_expires_at": string | null,"claimed_by_run_id": string | null,"company": string,"created_at": string,"description": string,"id": string,"refused_saves": number,"source": string,"status": string,"title": string,"url": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"claim_expires_at"?: string | null,"claimed_by_run_id"?: string | null,"company"?: string,"created_at"?: string,"description": string,"id"?: string,"source"?: string,"status"?: string,"title": string,"url"?: string | null,"user_id": string
+                    "attempts"?: number,"claim_expires_at"?: string | null,"claimed_by_run_id"?: string | null,"company"?: string,"created_at"?: string,"description": string,"id"?: string,"refused_saves"?: number,"source"?: string,"status"?: string,"title": string,"url"?: string | null,"user_id": string
                   }
                   Update: {
-                    "attempts"?: number,"claim_expires_at"?: string | null,"claimed_by_run_id"?: string | null,"company"?: string,"created_at"?: string,"description"?: string,"id"?: string,"source"?: string,"status"?: string,"title"?: string,"url"?: string | null,"user_id"?: string
+                    "attempts"?: number,"claim_expires_at"?: string | null,"claimed_by_run_id"?: string | null,"company"?: string,"created_at"?: string,"description"?: string,"id"?: string,"refused_saves"?: number,"source"?: string,"status"?: string,"title"?: string,"url"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -85,7 +85,15 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "claim_vacancies":
+{ Args: { "p_limit": number,"p_trigger": string }; Returns: Json
+                           },
+"refuse_analysis":
+{ Args: { "p_run_id": string,"p_vacancy_id": string }; Returns: number
+                           },
+"save_analysis":
+{ Args: { "p_gaps": Json,"p_matches": Json,"p_recommendation": string,"p_run_id": string,"p_uncertainties": Json,"p_vacancy_id": string }; Returns: Json
+                           }
           }
           Enums: {
             [_ in never]: never

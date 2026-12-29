@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 
-**Status:** milestone 1, step 1 is built on `feat/foundation` and waits for review.
+**Status:** milestone 1, step 1 is done. Step 2 works locally and waits for its pull request; see `openspec/changes/add-mcp-server/`.
 
 ## Milestone 1: prototype
 
@@ -58,6 +58,7 @@ A skill is added to `.claude/skills/` only after it has been read in full.
 | Skill | For | State |
 | --- | --- | --- |
 | `supabase`, `supabase-postgres-best-practices` | Migrations, RLS and auth | Added, copied from [supabase/agent-skills](https://github.com/supabase/agent-skills) at `c9be0e9` without changelogs |
+| `openspec-*` | Proposing, implementing and archiving changes | Added by `openspec init` |
 | `vercel-react-best-practices` | Writing and reviewing React and Next.js code | Before step 4 |
 | `web-design-guidelines` | Reviewing finished UI | With the first designed UI |
 
@@ -65,7 +66,7 @@ A skill is added to `.claude/skills/` only after it has been read in full.
 
 Starts with milestone 1, step 2 (local MCP). Step 1 is built without it.
 
-- Before step 2: install OpenSpec, turn off its telemetry, review everything `openspec init` adds or changes, and link `openspec/` from `AGENTS.md` in the same commit.
+- Installed as a pinned development dependency (2.5.0). `openspec init` added `openspec/` and seven skills, all read before adding them, and changed no existing files.
 - `openspec/` holds the exact behavior of features and the tasks of the current change. `docs/` keeps product decisions, architecture and milestone order. Do not repeat one in the other.
 - The main session writes proposals and archives changes. Sub-sessions only implement them.
 - Small fixes, styling and documentation skip OpenSpec.

@@ -1,0 +1,101 @@
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import postgres from "postgres";
+import type { Database } from "../../src/lib/supabase/database.types";
+
+export const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+export const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
+
+const { hostname } = new URL(url);
+if (hostname !== "127.0.0.1" && hostname !== "localhost") {
+  throw new Error(`Tests run only against local Supabase, not ${hostname}`);
+}
+
+const password = "jobpilot-local";
+
+/** Same public key as the app, no privileges of its own. */
+export function connect() {
+  return createClient<Database>(url, publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+export async function signIn(email: string) {
+  const client = connect();
+  const { data, error } = await client.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return { client, token: data.session.access_token };
+}
+
+/** Superuser connection to prepare and inspect data. The address is the CLI's fixed local default. */
+export function connectAsAdmin() {
+  return postgres("postgresql://postgres:postgres@127.0.0.1:54322/postgres", { max: 3 });
+}
+
+export type Admin = ReturnType<typeof connectAsAdmin>;
+
+/** The only row of a result. Throws if there is none or more than one. */
+export function single<Row>(rows: readonly Row[]): Row {
+  const [row] = rows;
+  if (row === undefined || rows.length > 1) throw new Error(`Expected one row, got ${rows.length}`);
+  return row;
+}
+
+/** Temporary user, so that tests which write never touch the seed data. Delete it with deleteUser. */
+export async function createUser(admin: Admin) {
+  const id = randomUUID();
+  const email = `${id}@example.test`;
+  await admin`
+    insert into auth.users (
+      instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+      raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+      confirmation_token, recovery_token, email_change, email_change_token_new
+    ) values (
+      '00000000-0000-0000-0000-000000000000', ${id}, 'authenticated', 'authenticated', ${email},
+      extensions.crypt(${password}, extensions.gen_salt('bf')), now(),
+      '{"provider": "email", "providers": ["email"]}', '{}', now(), now(), '', '', '', ''
+    )`;
+  await admin`
+    insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+    values (${id}, ${id}, jsonb_build_object('sub', ${id}::text, 'email', ${email}::text, 'email_verified', true),
+      'email', now(), now(), now())`;
+  return { id, ...(await signIn(email)) };
+}
+
+export type TestUser = Awaited<ReturnType<typeof createUser>>;
+
+export async function deleteUser(admin: Admin, user: TestUser | undefined) {
+  if (user) await admin`delete from auth.users where id = ${user.id}`;
+}
+
+export async function clearData(admin: Admin, user: TestUser) {
+  await admin`delete from public.vacancies where user_id = ${user.id}`;
+  await admin`delete from public.runs where user_id = ${user.id}`;
+  await admin`delete from public.profile_items where user_id = ${user.id}`;
+}
+
+/** A list whose length the compiler knows, so `ids[1]` of two vacancies is never undefined. */
+type ListOf<Item, Length extends number, List extends Item[] = []> = List["length"] extends Length
+  ? List
+  : ListOf<Item, Length, [...List, Item]>;
+
+/** Adds queued vacancies, oldest first, and returns their ids in that order. */
+export async function addVacancies<Count extends number>(admin: Admin, user: TestUser, count: Count) {
+  const ids: string[] = [];
+  for (let index = 0; index < count; index++) {
+    const rows = await admin<{ id: string }[]>`
+      insert into public.vacancies (user_id, title, description, created_at)
+      values (${user.id}, ${`Vacancy ${index + 1}`}, 'Fictional.', now() - make_interval(hours => ${count - index}))
+      returning id`;
+    ids.push(single(rows).id);
+  }
+  return ids as ListOf<string, Count>;
+}
+
+export async function addProfileItem(admin: Admin, user: TestUser, title: string, confirmed = true) {
+  const rows = await admin<{ id: string }[]>`
+    insert into public.profile_items (user_id, kind, title, confirmed_at)
+    values (${user.id}, 'skill', ${title}, ${confirmed ? new Date() : null})
+    returning id`;
+  return single(rows).id;
+}

@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-29. Implemented so far: sign-in, the data model and its isolation.
+Last updated: 2026-12-29. Implemented so far: sign-in, the data model and its isolation, and the MCP server for local use.
 
 ## Overview
 
@@ -18,8 +18,8 @@ The direction matters: Claude calls JobPilot. JobPilot never calls Claude, so it
 
 ```text
 Trigger (Claude schedule, or the user asks Claude)
+  → get_profile             returns confirmed facts with ids; nothing confirmed ends the run here
   → get_pending_vacancies   creates a run, claims a small batch
-  → get_profile             returns confirmed facts with ids
   → Claude compares them
   → save_analysis           once per vacancy, validated and stored
   → the UI shows results and run state
@@ -32,32 +32,35 @@ Collection is separate because it needs no AI: ordinary code fetches vacancies, 
 | Tool | Input | Effect |
 | --- | --- | --- |
 | `get_profile` | none | Returns the user's confirmed profile items |
-| `get_pending_vacancies` | `limit` (max 5) | Creates a run, claims queued vacancies, returns them with `run_id` |
-| `save_analysis` | `run_id`, `vacancy_id`, analysis | Validates and stores one result, marks the vacancy done |
+| `get_pending_vacancies` | `limit` (1 to 5, default 5), `trigger` (`manual` or `scheduled`, default `manual`) | Creates a run, claims the oldest queued vacancies, returns them with `run_id` |
+| `save_analysis` | `run_id`, `vacancy_id`, `recommendation`, `matches`, `gaps`, `uncertainties` | Validates and stores one result, marks the vacancy done |
 
-The set is narrow on purpose. No tool deletes data, changes the profile, or contacts anyone.
+The set is narrow on purpose. No tool deletes data, changes the profile, or contacts anyone. The server also sends instructions that explain the order of the calls, so a client needs no other guidance.
 
 `save_analysis` rejects a result when:
 
 - it does not match the Zod schema;
 - the vacancy is not currently claimed by that run;
-- a match cites a profile item that does not exist or belongs to someone else.
+- a match cites no profile item, or one that does not exist, is unconfirmed or belongs to someone else.
 
 Validation proves that the evidence exists, not that the reasoning is right. The user still reviews it.
+
+A refusal is a tool error with a code, the reason and one next step, so the model can correct the call. Wrong shapes and wrong evidence count together: the third refusal within a run marks the vacancy `failed`, so a model cannot spend the user's usage limit on one vacancy. For this reason the tools check their input themselves; the SDK would refuse it before it could be counted. A call without valid `run_id` and `vacancy_id` belongs to no vacancy and is not counted; only a limit in the client can stop such a loop. Internal errors reveal no details and tell the client to retry once, then stop.
 
 ## Repeated and interrupted runs
 
 - A vacancy is `queued`, `analyzing`, `done` or `failed`.
 - Claiming is atomic, so scheduled and manual runs never take the same vacancy.
-- A claim expires. An interrupted vacancy returns to the queue, and becomes `failed` after repeated attempts.
-- There is one current analysis per vacancy, so repeating a call cannot create duplicates.
+- A claim expires after 30 minutes. The next `get_pending_vacancies` call, not a timer, returns the vacancy to the queue and marks the old run `failed`. When the third claim of a vacancy expires, it becomes `failed`.
+- A late result is accepted as long as no other run has started.
+- There is one current analysis per vacancy, so repeating a call cannot create duplicates. A repeated save changes nothing.
 
 ## Data model (prototype)
 
 | Table | Holds |
 | --- | --- |
 | `profile_items` | One confirmed fact per row: experience, project, skill, education, language |
-| `vacancies` | Title, company, description, source, URL, status, claim and its expiry |
+| `vacancies` | Title, company, description, source, URL, status, claim and its expiry, attempts, refused saves |
 | `analyses` | Matches with evidence, gaps, uncertainties, recommendation |
 | `runs` | Trigger, start and finish time, state, counts |
 
@@ -65,17 +68,27 @@ All four have an owner and RLS. Claude reports the trigger type itself, so treat
 
 Isolation has three parts:
 
-- **Grants** decide whether a role can use a table. Signed-in users currently have read access only; each write permission is added with the tool that needs it. Signed-out visitors have none.
-- **RLS policies** decide which rows are visible.
+- **Grants** decide whether a role can use a table. Signed-in users can read all four and write only what the tools need (see below). Signed-out visitors have no access.
+- **RLS policies** decide which rows are visible and writable.
 - **Foreign keys include the owner**, for example `(vacancy_id, user_id)`. Foreign key checks ignore RLS, so without this an analysis could point to another user's vacancy.
 
-`tests/rls.test.ts` checks the first two through the public API, as two different users.
+| Table | Signed-in users may write |
+| --- | --- |
+| `runs` | Insert a run; update its status, counts of analyzed and failed vacancies, and finish time |
+| `vacancies` | Update the status, claim, attempts and refused saves |
+| `analyses` | Insert only |
+| `profile_items` | Nothing |
+
+Claiming, saving and counting refusals are Postgres functions, so each succeeds or fails as a whole. They are `security invoker`: they run as the user and RLS stays active inside them, so a forgotten filter cannot reach another user's rows. The price is the grants above, which also let users change the state of their own rows through the Supabase API. `security definer` would need no grants, but it would bypass RLS.
+
+`tests/rls.test.ts` checks grants and policies through the public API, as two different users. `tests/analysis-run.test.ts` covers the functions, and `tests/mcp.test.ts` calls the tools through a real MCP client.
 
 ## Access
 
 - The UI uses Supabase Auth.
-- The deployed MCP endpoint uses the Supabase OAuth 2.1 server. Tools run with the user's token, so RLS applies to them too.
-- Local development may use a seeded test user's session. That path must not exist in a deployed build.
+- The MCP endpoint, `/api/mcp`, accepts only a valid Supabase access token of a user. Without one it answers 401 and does not redirect to the login page; the website's session cookie is not enough. Tools run with the user's token, so RLS applies to them too.
+- Local clients use a real token of a seeded user. `.mcp.json` runs `scripts/mcp-local-headers.mjs`, which signs in and prints the header, and refuses a Supabase URL that is not local. The endpoint has no development bypass, so there is nothing to switch off when it is deployed.
+- The deployed endpoint will get its tokens from the Supabase OAuth 2.1 server. This is not implemented yet.
 - The service role is not used by MCP tools.
 
 ## Environments
