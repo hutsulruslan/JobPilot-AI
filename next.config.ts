@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Agent instructions live only in CLAUDE.md, so `next dev` must not generate AGENTS.md.
+  // AGENTS.md is written by hand, so `next dev` must not add its own blocks to it.
   agentRules: false,
   experimental: { agentUpgrade: false },
   turbopack: { root: import.meta.dirname },

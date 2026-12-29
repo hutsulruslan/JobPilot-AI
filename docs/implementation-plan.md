@@ -58,7 +58,7 @@ A skill is added to `.claude/skills/` only after it has been read in full.
 
 Starts with milestone 1, step 2 (local MCP). Step 1 is built without it.
 
-- Before step 2: install OpenSpec, turn off its telemetry, review everything `openspec init` adds or changes, and link `openspec/` from `CLAUDE.md` in the same commit.
+- Before step 2: install OpenSpec, turn off its telemetry, review everything `openspec init` adds or changes, and link `openspec/` from `AGENTS.md` in the same commit.
 - `openspec/` holds the exact behavior of features and the tasks of the current change. `docs/` keeps product decisions, architecture and milestone order. Do not repeat one in the other.
 - The main session writes proposals and archives changes. Sub-sessions only implement them.
 - Small fixes, styling and documentation skip OpenSpec.
