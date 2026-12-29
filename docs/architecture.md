@@ -45,7 +45,7 @@ The set is narrow on purpose. No tool deletes data, changes the profile, or cont
 
 Validation proves that the evidence exists, not that the reasoning is right. The user still reviews it.
 
-A refusal is a tool error with a code, the reason and one next step, so the model can correct the call. Wrong shapes and wrong evidence count together: the third refusal within a run marks the vacancy `failed`, so a model cannot spend the user's usage limit on one vacancy. For this reason the tools check their input themselves; the SDK would refuse it before it could be counted. Internal errors reveal no details and tell the client to retry once, then stop.
+A refusal is a tool error with a code, the reason and one next step, so the model can correct the call. Wrong shapes and wrong evidence count together: the third refusal within a run marks the vacancy `failed`, so a model cannot spend the user's usage limit on one vacancy. For this reason the tools check their input themselves; the SDK would refuse it before it could be counted. A call without valid `run_id` and `vacancy_id` belongs to no vacancy and is not counted; only a limit in the client can stop such a loop. Internal errors reveal no details and tell the client to retry once, then stop.
 
 ## Repeated and interrupted runs
 

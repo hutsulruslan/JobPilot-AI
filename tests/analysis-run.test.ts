@@ -1,5 +1,5 @@
 import type { TransactionSql } from "postgres";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   addProfileItem,
   addVacancies,
@@ -171,10 +171,14 @@ describe("saving", () => {
     let second: Promise<unknown> | undefined;
     await admin.begin(async (tx) => {
       await actAsUser(tx);
+      const { pid } = single(await tx`select pg_backend_pid() as pid`);
       await tx`select public.save_analysis(${run_id}, ${queued[0]}, 'skip', '[]', '[]', '[]')`;
       second = save(run_id, queued[1]);
-      // Gives the second save time to reach the lock before the first one commits.
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      // Commit the first save only when the second one really waits for its lock.
+      await vi.waitUntil(
+        async () => (await admin`select 1 from pg_stat_activity where ${pid} = any (pg_blocking_pids(pid))`).length > 0,
+        { timeout: 10_000 },
+      );
     });
     expect(await second).toEqual({ result: "saved" });
     expect(await run(run_id)).toMatchObject({ status: "completed", analyzed_count: 2 });

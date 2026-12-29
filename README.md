@@ -28,7 +28,7 @@ Database browser: http://127.0.0.1:54323.
 
 ## Connect Claude Code locally
 
-The repository has an `.mcp.json` that connects Claude Code to the app on your machine as John Doe.
+You need [Claude Code](https://code.claude.com/docs/en/setup) installed and signed in. The repository has an `.mcp.json` that connects it to the app on your machine as John Doe.
 
 1. Start the database and the app as described above. The app must run on port 3000.
 2. Run `claude` in the repository folder. Trust the folder and approve the `jobpilot` server when asked.
