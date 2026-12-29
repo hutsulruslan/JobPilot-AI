@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-28. Nothing here is implemented yet.
+Last updated: 2026-12-29. Implemented so far: sign-in, the data model and its isolation.
 
 ## Overview
 
@@ -63,6 +63,14 @@ Validation proves that the evidence exists, not that the reasoning is right. The
 
 All four have an owner and RLS. Claude reports the trigger type itself, so treat it as informational.
 
+Isolation has three parts:
+
+- **Grants** decide whether a role can use a table. Signed-in users currently have read access only; each write permission is added with the tool that needs it. Signed-out visitors have none.
+- **RLS policies** decide which rows are visible.
+- **Foreign keys include the owner**, for example `(vacancy_id, user_id)`. Foreign key checks ignore RLS, so without this an analysis could point to another user's vacancy.
+
+`tests/rls.test.ts` checks the first two through the public API, as two different users.
+
 ## Access
 
 - The UI uses Supabase Auth.
@@ -104,6 +112,8 @@ task branch → PR → staging (deploys to staging) → PR → main (deploys to 
 
 `main` is production. Merge `staging` into `main` with a merge commit, not a squash, so the two branches do not drift apart. An urgent fix made on `main` is merged back into `staging`.
 
+Vercel deploys code only. A GitHub Action will apply migrations, so each migration must also work with the previous version of the code.
+
 Database migrations follow the same path: local, staging, then production. A migration that has reached staging is never edited; a new one is added.
 
 ## Prompt injection
@@ -135,6 +145,6 @@ Checked on 2026-12-28 against documentation, not yet in practice.
 | Vercel custom environments need Pro; by default previews are protected and production domains are public | [Environments](https://vercel.com/docs/deployments/environments), [Protection](https://vercel.com/docs/deployment-protection) |
 | Supabase Free allows two active projects, includes the OAuth server, and pauses projects after a week of inactivity | [Pricing](https://supabase.com/pricing), [OAuth server](https://supabase.com/docs/guides/auth/oauth-server) |
 | `supabase start` runs all services by default and needs a Docker-compatible runtime | [CLI reference](https://supabase.com/docs/reference/cli/supabase-start), [Local development](https://supabase.com/docs/guides/local-development) |
-
-Still to confirm in step 5 of the prototype: linking one repository to two Vercel projects, each with its own production branch.
 | Djinni serves a public RSS feed that can be filtered by technology | [Feed](https://djinni.co/jobs/rss/), fetched directly |
+
+Still to confirm in step 3 of the prototype: linking one repository to two Vercel projects, each with its own production branch.
