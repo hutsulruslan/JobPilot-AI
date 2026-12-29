@@ -87,6 +87,14 @@ describe("claiming", () => {
     expect(await vacancy(queued[5])).toMatchObject({ status: "queued", attempts: 0 });
   });
 
+  it("holds a claim for 30 minutes", async () => {
+    const [queued] = await addVacancies(admin, user, 1);
+    const { run_id } = await claim();
+    const { started_at } = await run(run_id);
+    const { claim_expires_at } = await vacancy(queued);
+    expect(claim_expires_at - started_at).toBe(30 * 60 * 1000);
+  });
+
   it.each([0, 6])("refuses a limit of %i and claims nothing", async (limit) => {
     const [queued] = await addVacancies(admin, user, 1);
     await expect(claim(limit)).rejects.toMatchObject({ code: "22023" });
@@ -183,6 +191,7 @@ describe("saving", () => {
     expect(result).toMatchObject({ result: "invalid_evidence", tries_left: 2 });
     expect(new Set(result.unusable_ids)).toEqual(new Set([unconfirmed, unknown, markosItem]));
     expect((await vacancy(queued)).status).toBe("analyzing");
+    expect(await admin`select id from public.analyses where user_id = ${user.id}`).toEqual([]);
     expect(await save(run_id, queued, [good])).toEqual({ result: "saved" });
   });
 
@@ -197,6 +206,7 @@ describe("saving", () => {
 
     await save(run_id, queued[1]);
     expect(await run(run_id)).toMatchObject({ status: "completed", analyzed_count: 1, failed_count: 1 });
+    expect(ids(await claim())).toEqual([]);
   });
 
   it("starts counting refusals again in a new run", async () => {
@@ -221,6 +231,16 @@ describe("saving", () => {
     expect(await save(second.run_id, queued)).toEqual({ result: "saved" });
   });
 
+  it("refuses a vacancy that has returned to the queue", async () => {
+    const queued = await addVacancies(admin, user, 2);
+    const first = await claim();
+    await expireClaims();
+    await claim(1);
+
+    expect(await vacancy(queued[1])).toMatchObject({ status: "queued" });
+    expect(await save(first.run_id, queued[1])).toEqual({ result: "not_claimed" });
+  });
+
   it("accepts a late result while no other run has started", async () => {
     const [queued] = await addVacancies(admin, user, 1);
     const { run_id } = await claim();
@@ -228,13 +248,17 @@ describe("saving", () => {
     expect(await save(run_id, queued)).toEqual({ result: "saved" });
   });
 
-  it("can be repeated without a second analysis or a changed count", async () => {
+  it("can be repeated without a second analysis, a changed first one or a changed count", async () => {
+    const item = await addProfileItem(admin, user, "SQL");
     const [queued] = await addVacancies(admin, user, 1);
     const { run_id } = await claim();
     await save(run_id, queued);
-    expect(await save(run_id, queued)).toEqual({ result: "already_saved" });
+    const stored = () => admin`select * from public.analyses where user_id = ${user.id}`;
+    const before = single(await stored());
+
+    expect(await save(run_id, queued, [item])).toEqual({ result: "already_saved" });
+    expect(single(await stored())).toEqual(before);
     expect(await run(run_id)).toMatchObject({ analyzed_count: 1 });
-    expect(await admin`select id from public.analyses where user_id = ${user.id}`).toHaveLength(1);
   });
 
   it("treats another user's run and vacancy as missing", async () => {
