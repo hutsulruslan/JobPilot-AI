@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
 
 // The fictional user from supabase/seed.sql, where this password is already public.
-const seededUser = { email: "olena@example.test", password: "jobpilot-local" };
+const seededUser = { email: "john@example.test", password: "jobpilot-local" };
 
 function readEnv() {
   try {

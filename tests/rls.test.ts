@@ -8,25 +8,25 @@ const tables = ["profile_items", "vacancies", "analyses", "runs"] as const;
 const permissionDenied = "42501";
 
 const users = {
-  olena: {
+  john: {
     id: "a0000000-0000-4000-8000-000000000001",
     runId: "a2000000-0000-4000-8000-000000000001",
     vacancyId: "a3000000-0000-4000-8000-000000000002",
-    email: "olena@example.test",
+    email: "john@example.test",
     rows: { profile_items: 6, vacancies: 6, analyses: 1, runs: 1 },
   },
-  marko: {
+  jane: {
     id: "b0000000-0000-4000-8000-000000000001",
     runId: "b2000000-0000-4000-8000-000000000001",
     vacancyId: "b3000000-0000-4000-8000-000000000002",
-    email: "marko@example.test",
+    email: "jane@example.test",
     rows: { profile_items: 2, vacancies: 2, analyses: 1, runs: 1 },
   },
 };
 
 describe.each([
-  { name: "olena", me: users.olena, other: users.marko },
-  { name: "marko", me: users.marko, other: users.olena },
+  { name: "john", me: users.john, other: users.jane },
+  { name: "jane", me: users.jane, other: users.john },
 ])("signed in as $name", ({ me, other }) => {
   let client: SupabaseClient<Database>;
 

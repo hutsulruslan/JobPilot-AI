@@ -15,7 +15,7 @@ npm run env:local   # writes .env.local
 npm run dev         # http://localhost:3000
 ```
 
-Sign in as `olena@example.test` or `marko@example.test` with the password `jobpilot-local`. Both are fictional and exist only in the local database.
+Sign in as `john@example.test` or `jane@example.test` with the password `jobpilot-local`. Both are fictional and exist only in the local database.
 
 | Command | Does |
 | --- | --- |
@@ -28,7 +28,7 @@ Database browser: http://127.0.0.1:54323.
 
 ## Connect Claude Code locally
 
-The repository has an `.mcp.json` that connects Claude Code to the app on your machine as Olena.
+The repository has an `.mcp.json` that connects Claude Code to the app on your machine as John Doe.
 
 1. Start the database and the app as described above. The app must run on port 3000.
 2. Run `claude` in the repository folder. Trust the folder and approve the `jobpilot` server when asked.

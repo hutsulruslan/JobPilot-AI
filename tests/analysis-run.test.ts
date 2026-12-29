@@ -13,7 +13,7 @@ import {
 } from "./support/local";
 
 // The database functions behind get_pending_vacancies and save_analysis.
-const markosItem = "b1000000-0000-4000-8000-000000000002";
+const janesItem = "b1000000-0000-4000-8000-000000000002";
 
 type Claim = { run_id: string; vacancies: { id: string }[]; claimed_by_other_runs: number };
 
@@ -186,10 +186,10 @@ describe("saving", () => {
     const unknown = "c0000000-0000-4000-8000-000000000001";
     const [queued] = await addVacancies(admin, user, 1);
     const { run_id } = await claim();
-    const result = (await save(run_id, queued, [good, unconfirmed, unknown, markosItem])) as { unusable_ids: string[] };
+    const result = (await save(run_id, queued, [good, unconfirmed, unknown, janesItem])) as { unusable_ids: string[] };
 
     expect(result).toMatchObject({ result: "invalid_evidence", tries_left: 2 });
-    expect(new Set(result.unusable_ids)).toEqual(new Set([unconfirmed, unknown, markosItem]));
+    expect(new Set(result.unusable_ids)).toEqual(new Set([unconfirmed, unknown, janesItem]));
     expect((await vacancy(queued)).status).toBe("analyzing");
     expect(await admin`select id from public.analyses where user_id = ${user.id}`).toEqual([]);
     expect(await save(run_id, queued, [good])).toEqual({ result: "saved" });
@@ -199,7 +199,7 @@ describe("saving", () => {
     const queued = await addVacancies(admin, user, 2);
     const { run_id } = await claim();
     for (const tries_left of [2, 1, 0]) {
-      expect(await save(run_id, queued[0], [markosItem])).toMatchObject({ result: "invalid_evidence", tries_left });
+      expect(await save(run_id, queued[0], [janesItem])).toMatchObject({ result: "invalid_evidence", tries_left });
     }
     expect((await vacancy(queued[0])).status).toBe("failed");
     expect(await save(run_id, queued[0])).toEqual({ result: "not_claimed" });
@@ -212,10 +212,10 @@ describe("saving", () => {
   it("starts counting refusals again in a new run", async () => {
     const [queued] = await addVacancies(admin, user, 1);
     const first = await claim();
-    await save(first.run_id, queued, [markosItem]);
+    await save(first.run_id, queued, [janesItem]);
     await expireClaims();
     const second = await claim();
-    expect(await save(second.run_id, queued, [markosItem])).toMatchObject({ tries_left: 2 });
+    expect(await save(second.run_id, queued, [janesItem])).toMatchObject({ tries_left: 2 });
   });
 
   it("refuses a run that lost its claim and does not count it", async () => {
@@ -262,8 +262,8 @@ describe("saving", () => {
   });
 
   it("treats another user's run and vacancy as missing", async () => {
-    const marko = { run: "b2000000-0000-4000-8000-000000000001", vacancy: "b3000000-0000-4000-8000-000000000001" };
-    expect(await save(marko.run, marko.vacancy)).toEqual({ result: "not_claimed" });
+    const jane = { run: "b2000000-0000-4000-8000-000000000001", vacancy: "b3000000-0000-4000-8000-000000000001" };
+    expect(await save(jane.run, jane.vacancy)).toEqual({ result: "not_claimed" });
   });
 });
 
