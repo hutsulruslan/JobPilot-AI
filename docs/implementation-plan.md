@@ -18,6 +18,13 @@ Last updated: 2026-12-29
 
 Step 3 carries the most risk, so it comes as soon as there are tools to connect: OAuth and scheduling have only been checked in documentation. If scheduling fails, manual runs remain and the plan is reviewed before milestone 2.
 
+### Before step 3 goes public
+
+Found in the review of step 1. Both change the sign-in form, so they are done together with email confirmation.
+
+- [ ] Sign-in and account creation are separate modes, and account creation uses `autoComplete="new-password"`, so that password managers offer a new password.
+- [ ] Account creation responds the same way for new and already registered emails, so that nobody can find out who uses JobPilot. Test this against the staging Auth service: turning on email confirmation alone does not prove it.
+
 ### Acceptance criteria
 
 - [ ] A scheduled run completes while the maintainer's computer is off.
