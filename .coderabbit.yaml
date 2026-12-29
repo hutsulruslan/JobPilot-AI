@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+reviews:
+  auto_review:
+    # The default branch (main) is always reviewed. Task branches go into staging.
+    base_branches:
+      - staging
+  path_filters:
+    # Generated or copied from upstream.
+    - "!src/lib/supabase/database.types.ts"
+    - "!.claude/skills/**"
+  path_instructions:
+    - path: "supabase/migrations/**"
+      instructions: >-
+        Every user-owned table needs RLS, explicit grants and policies that compare
+        auth.uid() with user_id. Foreign keys between user-owned tables must include user_id.
