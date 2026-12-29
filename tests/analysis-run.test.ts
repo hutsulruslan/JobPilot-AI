@@ -8,6 +8,7 @@ import {
   connectAsAdmin,
   createUser,
   deleteUser,
+  single,
   type TestUser,
 } from "./support/local";
 
@@ -57,13 +58,11 @@ async function save(...args: Parameters<typeof analysis>) {
 }
 
 async function run(id: string) {
-  const [row] = await admin`select * from public.runs where id = ${id}`;
-  return row;
+  return single(await admin`select * from public.runs where id = ${id}`);
 }
 
 async function vacancy(id: string) {
-  const [row] = await admin`select * from public.vacancies where id = ${id}`;
-  return row;
+  return single(await admin`select * from public.vacancies where id = ${id}`);
 }
 
 const expireClaims = () =>
@@ -104,7 +103,7 @@ describe("claiming", () => {
     const queued = await addVacancies(admin, user, 4);
     await admin.begin(async (tx) => {
       await actAsUser(tx);
-      const [{ first }] = await tx`select public.claim_vacancies(2, 'scheduled') as first`;
+      const { first } = single(await tx`select public.claim_vacancies(2, 'scheduled') as first`);
       // The first claim is not committed yet.
       const second = await claim();
 

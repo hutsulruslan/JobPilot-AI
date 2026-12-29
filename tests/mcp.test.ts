@@ -9,6 +9,7 @@ import {
   createUser,
   deleteUser,
   publishableKey,
+  single,
   type TestUser,
 } from "./support/local";
 
@@ -32,7 +33,7 @@ async function connectClient(token: string) {
 
 async function call(name: string, args: Record<string, unknown> = {}, mcp = client) {
   const result = await mcp.callTool({ name, arguments: args });
-  const [content] = result.content as { text: string }[];
+  const content = single(result.content as { text: string }[]);
   return { isError: result.isError ?? false, body: JSON.parse(content.text) };
 }
 
@@ -131,7 +132,7 @@ it("completes a run for each user with only their own data", async () => {
       const saved = await call("save_analysis", analysis(claimed.body.run_id, id, [item]), mcp);
       expect(saved).toMatchObject({ isError: false, body: { status: "saved" } });
     }
-    const [run] = await admin`select * from public.runs where user_id = ${owner.id}`;
+    const run = single(await admin`select * from public.runs where user_id = ${owner.id}`);
     expect(run).toMatchObject({ status: "completed", trigger: "scheduled", analyzed_count: 2 });
   }
   await otherClient.close();
@@ -166,7 +167,7 @@ describe("refusals", () => {
     const { isError, body } = await call("get_pending_vacancies", { limit: 6 });
     expect(isError).toBe(true);
     expect(body.error).toMatchObject({ code: "invalid_input", problems: [{ field: "limit" }] });
-    const [row] = await admin`select status from public.vacancies where id = ${queued}`;
+    const row = single(await admin`select status from public.vacancies where id = ${queued}`);
     expect(row.status).toBe("queued");
   });
 
@@ -196,7 +197,7 @@ describe("refusals", () => {
 
     const after = await call("save_analysis", analysis(claimed.run_id, queued));
     expect(after.body.error.code).toBe("not_claimed");
-    const [row] = await admin`select status from public.vacancies where id = ${queued}`;
+    const row = single(await admin`select status from public.vacancies where id = ${queued}`);
     expect(row.status).toBe("failed");
   });
 

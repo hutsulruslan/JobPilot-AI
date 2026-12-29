@@ -34,6 +34,13 @@ export function connectAsAdmin() {
 
 export type Admin = ReturnType<typeof connectAsAdmin>;
 
+/** The only row of a result. Throws if there is none or more than one. */
+export function single<Row>(rows: readonly Row[]): Row {
+  const [row] = rows;
+  if (row === undefined || rows.length > 1) throw new Error(`Expected one row, got ${rows.length}`);
+  return row;
+}
+
 /** Temporary user, so that tests which write never touch the seed data. Delete it with deleteUser. */
 export async function createUser(admin: Admin) {
   const id = randomUUID();
@@ -67,23 +74,28 @@ export async function clearData(admin: Admin, user: TestUser) {
   await admin`delete from public.profile_items where user_id = ${user.id}`;
 }
 
+/** A list whose length the compiler knows, so `ids[1]` of two vacancies is never undefined. */
+type ListOf<Item, Length extends number, List extends Item[] = []> = List["length"] extends Length
+  ? List
+  : ListOf<Item, Length, [...List, Item]>;
+
 /** Adds queued vacancies, oldest first, and returns their ids in that order. */
-export async function addVacancies(admin: Admin, user: TestUser, count: number) {
+export async function addVacancies<Count extends number>(admin: Admin, user: TestUser, count: Count) {
   const ids: string[] = [];
   for (let index = 0; index < count; index++) {
-    const [row] = await admin<{ id: string }[]>`
+    const rows = await admin<{ id: string }[]>`
       insert into public.vacancies (user_id, title, description, created_at)
       values (${user.id}, ${`Vacancy ${index + 1}`}, 'Fictional.', now() - make_interval(hours => ${count - index}))
       returning id`;
-    ids.push(row.id);
+    ids.push(single(rows).id);
   }
-  return ids;
+  return ids as ListOf<string, Count>;
 }
 
 export async function addProfileItem(admin: Admin, user: TestUser, title: string, confirmed = true) {
-  const [row] = await admin<{ id: string }[]>`
+  const rows = await admin<{ id: string }[]>`
     insert into public.profile_items (user_id, kind, title, confirmed_at)
     values (${user.id}, 'skill', ${title}, ${confirmed ? new Date() : null})
     returning id`;
-  return row.id;
+  return single(rows).id;
 }
