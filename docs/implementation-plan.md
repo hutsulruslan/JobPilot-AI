@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 
-**Status:** milestone 1, step 1 is done. Step 2 is specified in `openspec/changes/add-mcp-server/` and waits for approval.
+**Status:** milestone 1, step 1 is done. Step 2 works locally and waits for its pull request; see `openspec/changes/add-mcp-server/`.
 
 ## Milestone 1: prototype
 
