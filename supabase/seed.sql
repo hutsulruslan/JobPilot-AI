@@ -45,7 +45,7 @@ insert into public.vacancies (id, user_id, title, company, description, url, sta
 
 insert into public.analyses (id, user_id, vacancy_id, run_id, recommendation, matches, gaps, uncertainties) values
   ('a4000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'a3000000-0000-4000-8000-000000000001', 'a2000000-0000-4000-8000-000000000001', 'apply',
-   '[{"requirement": "2+ years of React and TypeScript", "profile_item_ids": ["a1000000-0000-4000-8000-000000000001", "a1000000-0000-4000-8000-000000000004"]}, {"requirement": "English B2", "profile_item_ids": ["a1000000-0000-4000-8000-000000000005"]}]',
+   '[{"requirement": "2+ years of React and TypeScript", "explanation": "Works with Next.js and TypeScript since 2023 and used React before that.", "profile_item_ids": ["a1000000-0000-4000-8000-000000000001", "a1000000-0000-4000-8000-000000000004"]}, {"requirement": "English B2", "explanation": "The profile states the same level.", "profile_item_ids": ["a1000000-0000-4000-8000-000000000005"]}]',
    '[]', '["The vacancy does not say whether remote work is possible."]');
 
 -- Marko: data analyst. Exists to prove that users cannot see each other's data.
@@ -62,4 +62,4 @@ insert into public.vacancies (id, user_id, title, company, description, url, sta
 
 insert into public.analyses (id, user_id, vacancy_id, run_id, recommendation, matches, gaps, uncertainties) values
   ('b4000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 'b3000000-0000-4000-8000-000000000001', 'b2000000-0000-4000-8000-000000000001', 'apply',
-   '[{"requirement": "SQL", "profile_item_ids": ["b1000000-0000-4000-8000-000000000002"]}]', '[]', '[]');
+   '[{"requirement": "SQL", "explanation": "Daily use since 2019.", "profile_item_ids": ["b1000000-0000-4000-8000-000000000002"]}]', '[]', '[]');
