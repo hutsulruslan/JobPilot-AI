@@ -236,6 +236,28 @@ describe("refusals", () => {
     expect(await admin`select id from public.analyses where user_id = ${user.id}`).toEqual([]);
   });
 
+  it.each([
+    ["a NUL character", "a\0b"],
+    ["half of a surrogate pair", "a\ud800b"],
+  ])("names every text field with %s and counts the refusal", async (_, text) => {
+    const item = await addProfileItem(admin, user, "SQL");
+    const [queued] = await addVacancies(admin, user, 1);
+    const { body: claimed } = await call("get_pending_vacancies");
+    const { body } = await call("save_analysis", {
+      ...analysis(claimed.run_id, queued),
+      matches: [{ requirement: text, explanation: text, profile_item_ids: [item] }],
+      gaps: [text],
+      uncertainties: [text],
+    });
+    expect(body.error).toMatchObject({ code: "invalid_input", tries_left: 2 });
+    expect(body.error.problems.map((problem: { field: string }) => problem.field)).toEqual([
+      "matches.0.requirement",
+      "matches.0.explanation",
+      "gaps.0",
+      "uncertainties.0",
+    ]);
+  });
+
   it("counts wrong shapes and wrong evidence together and gives up at the third", async () => {
     const [queued] = await addVacancies(admin, user, 1);
     const { body: claimed } = await call("get_pending_vacancies");

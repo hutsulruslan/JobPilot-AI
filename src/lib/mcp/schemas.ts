@@ -1,7 +1,16 @@
 import type { StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-const shortText = z.string().trim().min(1).max(500);
+/** Postgres cannot store NUL or half of a surrogate pair, so refuse them here, where the model gets a usable error. */
+const text = (maxLength: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(maxLength)
+    .refine((value) => !value.includes("\0") && value.isWellFormed(), "Remove NUL and broken Unicode characters.");
+
+const shortText = text(500);
 const notes = z.array(shortText).max(20);
 
 export const getProfileInput = z.strictObject({});
@@ -22,7 +31,7 @@ export const saveAnalysisInput = z.strictObject({
     .array(
       z.strictObject({
         requirement: shortText.describe("What the vacancy asks for."),
-        explanation: z.string().trim().min(1).max(1000).describe("How the cited items meet it."),
+        explanation: text(1000).describe("How the cited items meet it."),
         profile_item_ids: z
           .array(z.uuid())
           .min(1)
