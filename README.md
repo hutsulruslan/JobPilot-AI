@@ -6,7 +6,7 @@ An open-source career workspace. JobPilot stores your profile, vacancies and app
 
 ## Run locally
 
-You need Node.js 22.12 or newer and Docker.
+You need Node.js 22.20 or newer and Docker.
 
 ```sh
 npm install

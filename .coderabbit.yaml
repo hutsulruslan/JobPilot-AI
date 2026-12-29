@@ -8,6 +8,7 @@ reviews:
     # Generated or copied from upstream.
     - "!src/lib/supabase/database.types.ts"
     - "!.claude/skills/**"
+    - "!.agents/skills/**"
   path_instructions:
     - path: "supabase/migrations/**"
       instructions: >-

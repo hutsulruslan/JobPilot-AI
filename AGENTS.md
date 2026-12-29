@@ -7,6 +7,10 @@ Read before planning work:
 - `docs/product-context.md`: what we build and what is decided
 - `docs/architecture.md`: how it works
 - `docs/implementation-plan.md`: current milestone and its acceptance criteria
+- `openspec/specs/`: how implemented features must behave
+- `openspec/changes/<name>/`: requirements, design and tasks of the change in progress
+
+Use OpenSpec for changes to behavior; skip it for small fixes, styling and documentation. The main session writes proposals and archives changes, and code starts only after the maintainer approves the proposal. Run the CLI as `npx openspec`, with `OPENSPEC_TELEMETRY=0`. If documents disagree, stop and ask instead of picking one.
 
 ## Language
 
@@ -37,7 +41,8 @@ Main session:
 - splits the work, and settles shared contracts (schema, types, tool inputs) before parallel work starts;
 - gives each sub-session a brief: goal, files it owns, what done looks like, checks to run;
 - reviews every result itself: reads the diff, runs the checks, compares with the acceptance criteria. A sub-session's report is not proof;
-- opens the PR into `staging`. The maintainer decides on the merge.
+- opens the PR into `staging`. The maintainer decides on the merge;
+- after the merge, deletes the task branch locally and on GitHub once it is fully merged. `main` and `staging` are never deleted.
 
 Sub-session:
 
@@ -58,8 +63,8 @@ Two sessions never edit the same files. All worktrees share one local Supabase, 
 | `supabase/` | Database config, migrations and fictional seed data |
 | `scripts/` | Developer scripts |
 | `docs/` | Product, architecture (including what the MCP tools do) and the plan |
-| `openspec/` | From step 2: specs and changes only, no general documentation |
-| `.claude/skills/` | Skills copied from upstream, unedited |
+| `openspec/` | Specs and changes only, no general documentation |
+| `.claude/skills/`, `.agents/skills/` | Skills copied from upstream, unedited. `.agents/` is for agents other than Claude; `openspec update` maintains the OpenSpec skills in both |
 
 The repository root holds only files whose tools require them there, plus `README.md`, `AGENTS.md` (these rules, for every agent) and `CLAUDE.md` (only imports `AGENTS.md`). Before each commit, check that new files follow this table. Create a folder when its first file appears, not in advance.
 
