@@ -48,6 +48,21 @@ Sub-session:
 
 Two sessions never edit the same files. All worktrees share one local Supabase, so only one session at a time may change migrations or reset the database.
 
+## Where files go
+
+| Path | Holds |
+| --- | --- |
+| `src/app/` | Routes and the UI that belongs to one route |
+| `src/lib/` | Code shared by the UI and the MCP server, one folder per topic |
+| `tests/` | All tests. None next to UI code |
+| `supabase/` | Database config, migrations and fictional seed data |
+| `scripts/` | Developer scripts |
+| `docs/` | Product, architecture (including what the MCP tools do) and the plan |
+| `openspec/` | From step 2: specs and changes only, no general documentation |
+| `.claude/skills/` | Skills copied from upstream, unedited |
+
+The repository root holds only files whose tools require them there, plus `README.md` and `CLAUDE.md`. Before each commit, check that new files follow this table. Create a folder when its first file appears, not in advance.
+
 ## Rules that must hold
 
 - JobPilot makes no AI model calls and never asks for, receives or stores a user's AI account credentials.
@@ -63,5 +78,6 @@ Two sessions never edit the same files. All worktrees share one local Supabase, 
 Next.js (App Router), React, TypeScript, Tailwind CSS plus custom CSS, Lucide React, Supabase (Postgres, Auth, Storage), Zod, Vercel Hobby.
 
 - No shadcn/ui. Components are our own.
+- Next.js changes often. Before using an API you have not used in this repository, read its guide in `node_modules/next/dist/docs/`.
 - Database changes go through versioned migrations.
 - Environments: local, staging, production. Branch from `staging` and open PRs into `staging`; `staging` goes to `main` (production) by a separate PR. Merge only when the maintainer says so. Only production holds real data.

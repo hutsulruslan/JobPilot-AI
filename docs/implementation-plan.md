@@ -1,8 +1,8 @@
 # Implementation plan
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 
-**Status:** planning. No code yet. Next: agree on milestone 1, step 1.
+**Status:** milestone 1, step 1 is built on `feat/foundation` and waits for review.
 
 ## Milestone 1: prototype
 
@@ -12,11 +12,11 @@ Last updated: 2026-12-28
 | --- | --- | --- |
 | 1. Foundation | Next.js app, standard local Supabase in Docker, sign-in, four tables with RLS, fictional seed data | Isolation that also covers agents |
 | 2. Local MCP | Three tools called from Claude Code | How an agent sees and calls tools |
-| 3. Results page | One plain page: vacancies, analysis, run state | Delivering agent output to a user |
-| 4. Manual run | Five test vacancies analyzed, including one clear mismatch and one with a hidden instruction | Agent behavior, validation, injection |
-| 5. Staging | Staging environment on Vercel and Supabase, connected to Claude through OAuth, daily schedule | Remote access and scheduled activation |
+| 3. Staging | Staging environment on Vercel and Supabase with automatic deploys, connected to Claude through OAuth, daily schedule | Remote access and scheduled activation |
+| 4. Results page | One plain page: vacancies, analysis, run state | Delivering agent output to a user |
+| 5. Manual run | Five test vacancies analyzed, including one clear mismatch and one with a hidden instruction | Agent behavior, validation, injection |
 
-Step 5 carries the most risk: OAuth and scheduling have only been checked in documentation. If scheduling fails, manual runs remain and the plan is reviewed before milestone 2.
+Step 3 carries the most risk, so it comes as soon as there are tools to connect: OAuth and scheduling have only been checked in documentation. If scheduling fails, manual runs remain and the plan is reviewed before milestone 2.
 
 ### Acceptance criteria
 
@@ -31,7 +31,7 @@ Step 5 carries the most risk: OAuth and scheduling have only been checked in doc
 
 - GitHub access with push rights to the repository
 - Docker running locally (step 1)
-- Free Supabase and Vercel accounts, with room for one Supabase project now and a second one for production later (step 5)
+- Free Supabase and Vercel accounts, with room for one Supabase project now and a second one for production later (step 3)
 - A Claude plan that includes cloud scheduled tasks (Pro or higher)
 
 ## Later milestones
@@ -46,8 +46,20 @@ Order may change after the prototype.
 
 ## Coding-agent skills
 
-Add to the repository after the first commit, once each has been read in full:
+A skill is added to `.claude/skills/` only after it has been read in full.
 
-- `vercel-react-best-practices`: writing and reviewing React and Next.js code
-- `web-design-guidelines`: reviewing finished UI
-- `supabase`, `supabase-postgres-best-practices`: migrations, RLS and auth
+| Skill | For | State |
+| --- | --- | --- |
+| `supabase`, `supabase-postgres-best-practices` | Migrations, RLS and auth | Added, copied from [supabase/agent-skills](https://github.com/supabase/agent-skills) at `c9be0e9` without changelogs |
+| `vercel-react-best-practices` | Writing and reviewing React and Next.js code | Before step 4 |
+| `web-design-guidelines` | Reviewing finished UI | With the first designed UI |
+
+## OpenSpec trial
+
+Starts with milestone 1, step 2 (local MCP). Step 1 is built without it.
+
+- Before step 2: install OpenSpec, turn off its telemetry, review everything `openspec init` adds or changes, and link `openspec/` from `CLAUDE.md` in the same commit.
+- `openspec/` holds the exact behavior of features and the tasks of the current change. `docs/` keeps product decisions, architecture and milestone order. Do not repeat one in the other.
+- The main session writes proposals and archives changes. Sub-sessions only implement them.
+- Small fixes, styling and documentation skip OpenSpec.
+- After step 2, decide whether to keep it. Remove it if the files did not help the review or the work.
