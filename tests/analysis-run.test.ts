@@ -2,6 +2,7 @@ import type { TransactionSql } from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   addProfileItem,
+  addRuns,
   addVacancies,
   clearData,
   connect,
@@ -151,6 +152,65 @@ describe("claiming", () => {
   });
 });
 
+describe("run limit", () => {
+  const hour = 60 * 60 * 1000;
+  const ago = (milliseconds: number) => new Date(Date.now() - milliseconds);
+  const countRuns = async () =>
+    single(await admin`select count(*)::integer as runs from public.runs where user_id = ${user.id}`).runs;
+
+  it("starts the 20th run within 24 hours and refuses the 21st", async () => {
+    const [queued, waiting] = await addVacancies(admin, user, 2);
+    const oldest = ago(23 * hour);
+    await addRuns(admin, user, 1, oldest);
+    await addRuns(admin, user, 18, ago(hour));
+
+    expect(ids(await claim(1))).toEqual([queued]);
+    const refused = (await claim(1)) as unknown as { next_run_at: string };
+    expect(refused).toEqual({ result: "run_limit_reached", max_runs: 20, next_run_at: expect.any(String) });
+    expect(new Date(refused.next_run_at).getTime()).toBe(oldest.getTime() + 24 * hour);
+    expect(await countRuns()).toBe(20);
+    expect(await vacancy(waiting)).toMatchObject({ status: "queued", attempts: 0 });
+  });
+
+  it("counts runs that found an empty queue", async () => {
+    for (let started = 0; started < 20; started++) await claim();
+    expect(await claim()).toMatchObject({ result: "run_limit_reached" });
+    expect(await countRuns()).toBe(20);
+  });
+
+  it("does not count runs older than 24 hours or runs of others", async () => {
+    const other = await createUser(admin);
+    try {
+      await addRuns(admin, other, 20, ago(hour));
+      await addRuns(admin, user, 30, ago(24 * hour + 1000));
+      await addRuns(admin, user, 19, ago(hour));
+      expect(await claim()).toHaveProperty("run_id");
+      expect(await claim()).toMatchObject({ result: "run_limit_reached" });
+    } finally {
+      await deleteUser(admin, other);
+    }
+  });
+
+  it("still saves results of the current run", async () => {
+    const [queued] = await addVacancies(admin, user, 1);
+    const { run_id } = await claim();
+    await addRuns(admin, user, 19, ago(hour));
+    expect(await claim()).toMatchObject({ result: "run_limit_reached" });
+    expect(await save(run_id, queued)).toEqual({ result: "saved" });
+    expect(await run(run_id)).toMatchObject({ status: "completed", analyzed_count: 1 });
+  });
+
+  it("still releases expired claims", async () => {
+    const [queued] = await addVacancies(admin, user, 1);
+    const { run_id } = await claim();
+    await addRuns(admin, user, 19, ago(hour));
+    await expireClaims();
+    expect(await claim()).toMatchObject({ result: "run_limit_reached" });
+    expect((await vacancy(queued)).status).toBe("queued");
+    expect((await run(run_id)).status).toBe("failed");
+  });
+});
+
 describe("saving", () => {
   it("stores the analysis and completes the run with its last vacancy", async () => {
     const item = await addProfileItem(admin, user, "SQL");
@@ -268,6 +328,90 @@ describe("saving", () => {
   it("treats another user's run and vacancy as missing", async () => {
     const jane = { run: "b2000000-0000-4000-8000-000000000001", vacancy: "b3000000-0000-4000-8000-000000000001" };
     expect(await save(jane.run, jane.vacancy)).toEqual({ result: "not_claimed" });
+  });
+});
+
+// Calls that skip the MCP server and its Zod schema.
+describe("saving an invalid analysis directly", () => {
+  type Arguments = Record<keyof ReturnType<typeof analysis>, unknown>;
+  type Match = Record<string, unknown>;
+  let item: string;
+  let queued: string;
+  let runId: string;
+
+  beforeEach(async () => {
+    item = await addProfileItem(admin, user, "SQL");
+    [queued] = await addVacancies(admin, user, 1);
+    runId = (await claim()).run_id;
+  });
+
+  const valid = (): Match => ({ requirement: "SQL", explanation: "Daily use.", profile_item_ids: [item] });
+  const send = (change: Partial<Arguments>) =>
+    user.client.rpc("save_analysis", { ...analysis(runId, queued, [item]), ...change } as never);
+
+  async function expectRefused(change: Partial<Arguments>) {
+    const { data, error } = await send(change);
+    expect({ data, code: error?.code }).toEqual({ data: null, code: "22023" });
+    expect(await admin`select id from public.analyses where user_id = ${user.id}`).toEqual([]);
+    expect(await vacancy(queued)).toMatchObject({ status: "analyzing", refused_saves: 0 });
+  }
+
+  it.each(["p_run_id", "p_vacancy_id", "p_recommendation", "p_matches", "p_gaps", "p_uncertainties"])(
+    "refuses NULL in %s",
+    (name) => expectRefused({ [name]: null }),
+  );
+
+  it.each<[string, Partial<Arguments>]>([
+    ["an unknown recommendation", { p_recommendation: "maybe" }],
+    ["matches that are not a list", { p_matches: {} }],
+    ["gaps that are not a list", { p_gaps: "Embedded C" }],
+    ["uncertainties that are not a list", { p_uncertainties: 1 }],
+    ["a match that is not an object", { p_matches: ["SQL"] }],
+    ["a match that is null", { p_matches: [null] }],
+    ["a match that is a list", { p_matches: [["requirement", "explanation", "profile_item_ids"]] }],
+    ["21 gaps", { p_gaps: Array(21).fill("Embedded C") }],
+    ["21 uncertainties", { p_uncertainties: Array(21).fill("Salary") }],
+  ])("refuses %s", (_, change) => expectRefused(change));
+
+  it("refuses 21 matches", () => expectRefused({ p_matches: Array(21).fill(valid()) }));
+
+  it.each<[string, (match: Match) => Match]>([
+    ["without evidence", (match) => ({ ...match, profile_item_ids: [] })],
+    ["with evidence that is not a list", (match) => ({ ...match, profile_item_ids: item })],
+    ["with eleven ids", (match) => ({ ...match, profile_item_ids: Array(11).fill(item) })],
+    ["with an id that is not a UUID", (match) => ({ ...match, profile_item_ids: [item, "SQL"] })],
+    ["with an id and a line break", (match) => ({ ...match, profile_item_ids: [`${item}\n`] })],
+    ["with an id that is null", (match) => ({ ...match, profile_item_ids: [null] })],
+    ["with an unknown field", (match) => ({ ...match, score: 10 })],
+    ["without the ids field", ({ requirement, explanation }) => ({ requirement, explanation })],
+    ["without a requirement", ({ explanation, profile_item_ids }) => ({ explanation, profile_item_ids })],
+    ["without an explanation", ({ requirement, profile_item_ids }) => ({ requirement, profile_item_ids })],
+  ])("refuses a match %s, also after a valid one", async (_, change) => {
+    await expectRefused({ p_matches: [change(valid())] });
+    await expectRefused({ p_matches: [valid(), change(valid())] });
+  });
+
+  it.each<[string, number, (text: unknown) => Partial<Arguments>]>([
+    ["a requirement", 500, (text) => ({ p_matches: [{ ...valid(), requirement: text }] })],
+    ["an explanation", 1000, (text) => ({ p_matches: [{ ...valid(), explanation: text }] })],
+    ["a gap", 500, (text) => ({ p_gaps: ["Embedded C", text] })],
+    ["an uncertainty", 500, (text) => ({ p_uncertainties: ["Salary", text] })],
+  ])("refuses %s that is empty, not text or over %i characters", async (_, limit, change) => {
+    for (const text of ["", " ", null, 1, {}, ["a"], "a".repeat(limit + 1), "😀".repeat(limit + 1)]) {
+      await expectRefused(change(text));
+    }
+  });
+
+  it("refuses whitespace around a text exactly where the MCP tool removes it", async () => {
+    const characters = Array.from({ length: 0xffff }, (_, code) => String.fromCharCode(code + 1));
+    const whitespace = characters.filter((character) => character.trim() === "");
+    expect(whitespace).toHaveLength(25);
+    for (const character of whitespace) {
+      expect((await send({ p_gaps: [`${character}SQL`] })).error?.code).toBe("22023");
+      expect((await send({ p_gaps: [`SQL${character}`] })).error?.code).toBe("22023");
+    }
+    // Looks like whitespace, but JavaScript keeps it.
+    expect((await send({ p_gaps: ["\u0085SQL\u200b", "\u180eSQL"] })).data).toEqual({ result: "saved" });
   });
 });
 
