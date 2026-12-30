@@ -50,4 +50,4 @@ They are meant to be called with a user's token. Every function keeps an empty `
 
 ## Migration Plan
 
-One new migration. The app keeps working with the old and the new permissions, because it writes only through the functions. To undo it, restore the grants and policies, make the functions `security invoker` again and drop the role.
+One new migration. The app keeps working with the old and the new permissions, because it writes only through the functions. To undo it, in this order: give the functions back to `postgres`, make them `security invoker`, move the policies and column grants back to `authenticated`, revoke everything from `analysis_writer` and drop the role. This keeps the run limit and the shape checks; to remove them too, restore the earlier function bodies.

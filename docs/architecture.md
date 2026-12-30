@@ -45,7 +45,7 @@ The set is narrow on purpose. No tool deletes data, changes the profile, or cont
 
 The database checks the same shape and evidence rules again, so a call that skips the MCP server cannot store an invalid analysis either. For a wrong shape it gets a plain error that is not counted as a refusal.
 
-A user can start 20 runs within 24 hours. Every run counts, also one that found an empty queue. After that `get_pending_vacancies` starts nothing and returns the refusal `run_limit_reached` with the time of the next possible run and the instruction to stop. A run that already holds vacancies can still save them.
+A user can start 20 runs within 24 hours; only calls that arrive at the same moment can exceed this. Every run counts, also one that found an empty queue. After that `get_pending_vacancies` starts nothing and returns the refusal `run_limit_reached` with the time of the next possible run and the instruction to stop. A run that already holds vacancies can still save them.
 
 Validation proves that the evidence exists, not that the reasoning is right. The user still reviews it.
 

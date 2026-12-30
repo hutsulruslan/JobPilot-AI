@@ -17,7 +17,7 @@ None of this reaches another user's data. On a public site with open registratio
 - Signed-in users lose all direct write access to the four tables. The only way to write is through the three existing database functions.
 - The functions run as a new role that can do only what they need. Row Level Security applies to that role too.
 - The database itself checks the shape, size and evidence of an analysis, whoever calls it.
-- A user can start at most 20 runs in 24 hours. The MCP tool then tells the client to stop.
+- After 20 runs in 24 hours a user cannot start another one, and the MCP tool tells the client to stop. Only a burst of simultaneous calls can exceed the limit.
 - The tools, their inputs and their normal results stay the same.
 
 Not included, because they belong to the public deployment in step 3: limits on registration, request rate limits, security headers and sign-in messages.

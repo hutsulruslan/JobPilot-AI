@@ -40,7 +40,7 @@ The database SHALL store an analysis only if its shape, text lengths, list sizes
 - **THEN** nothing is stored
 
 ### Requirement: Runs are limited
-The system SHALL let a user start at most 20 runs within any 24 hours.
+The system SHALL refuse a new run when the user already started 20 runs in the last 24 hours. Calls that arrive at the same moment MAY exceed the limit together, but no run SHALL start after that.
 
 #### Scenario: Limit reached
 - **WHEN** a user who started 20 runs in the last 24 hours starts another one
