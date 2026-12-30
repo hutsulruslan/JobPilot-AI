@@ -23,6 +23,7 @@ Use OpenSpec for changes to behavior; skip it for small fixes, styling and docum
 - This is also a learning project about agents. At each step explain what is being done, why this way, and what the alternative was. The maintainer is an experienced developer, so skip framework basics and focus on agents, MCP, scheduling and data flow.
 - Before a significant change, summarize it and wait for agreement. Afterwards report changed files, checks run, limitations and next steps.
 - Never say something is tested or deployed unless it was verified.
+- Follow the `ponytail` skill when writing code. If a skill and these rules disagree, these rules win: replies still explain what was done and why.
 - Stay inside the current milestone. Do not add abstractions for features that are not planned yet.
 - Commit and push only when asked. Exception: a sub-session commits to its own branch.
 
