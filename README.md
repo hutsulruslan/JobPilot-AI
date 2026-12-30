@@ -15,15 +15,16 @@ npm run env:local   # writes .env.local
 npm run dev         # http://localhost:3000
 ```
 
-Sign in as `john@example.test` or `jane@example.test` with the password `jobpilot-local`. Both are fictional and exist only in the local database.
+Sign in as `john@example.test` or `jane@example.test` with the password `jobpilot-local`. Both are fictional, and this password exists only in the local database. There is no registration.
 
 | Command | Does |
 | --- | --- |
 | `npm run lint`, `npm run typecheck` | Static checks |
-| `npm test` | Tests data isolation, analysis runs, the MCP tools and the login redirect. Needs local Supabase and `.env.local`, but no running app |
-| `npm run test:browser` | Builds the app and tests sign-in and the MCP endpoint in Chromium, on port 3100. Needs local Supabase and `.env.local`. Run `npx playwright install --only-shell chromium` once before |
+| `npm test` | Tests data isolation, analysis runs, the MCP tools, sign-in and what a connected application may do. Needs local Supabase and `.env.local`, but no running app |
+| `npm run test:browser` | Builds the app and tests sign-in, connecting an application and the page protection in Chromium, on port 3100. Needs local Supabase and `.env.local`. Run `npx playwright install --only-shell chromium` once before |
 | `npx supabase db advisors --fail-on warn` | Checks the local database for security and performance problems |
 | `npx openspec validate --all --strict` | Checks the format of specs and changes |
+| `bash scripts/migrate-existing-data.sh staging` | Recreates the local database as on the branch `staging`, then applies your new migrations to its data |
 | `npm run db:reset` | Recreates the local database from migrations and seed data |
 | `npm run db:types` | Regenerates database types after a migration |
 
@@ -47,3 +48,4 @@ An analysis changes the local data. `npm run db:reset` restores it.
 - [Product context](docs/product-context.md)
 - [Architecture](docs/architecture.md)
 - [Implementation plan](docs/implementation-plan.md)
+- [Staging setup](docs/staging-setup.md)

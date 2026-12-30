@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-30
 
-**Status:** milestone 1, steps 1 and 2 are done, and direct database writes are closed. Next is step 3.
+**Status:** milestone 1, steps 1 and 2 are done, and direct database writes are closed. Step 3 is in progress: the code is ready, the hosted services are being set up by [this guide](staging-setup.md). See `openspec/changes/add-staging/`.
 
 ## Milestone 1: prototype
 
@@ -20,16 +20,15 @@ Step 3 carries the most risk, so it comes as soon as there are tools to connect:
 
 ### Before step 3 goes public
 
-The first two were found in the review of step 1 and change the sign-in form, so they are done together with email confirmation.
+Registration is closed on staging, so its open items moved to the public release.
 
-- [ ] Sign-in and account creation are separate modes, and account creation uses `autoComplete="new-password"`, so that password managers offer a new password.
-- [ ] Account creation responds the same way for new and already registered emails, so that nobody can find out who uses JobPilot. Test this against the staging Auth service: turning on email confirmation alone does not prove it.
-- [ ] The sign-in form shows its own messages, not the raw ones from Supabase.
-- [ ] Registration is limited: confirmed email plus bot protection, or a list of allowed addresses.
+- [x] The sign-in form shows its own messages, not the raw ones from Supabase.
+- [x] Registration is limited: it is closed, and the maintainer creates the accounts.
 - [ ] Requests to `/api/mcp` and to sign-in are rate limited.
-- [ ] Security headers are set: a content security policy and no embedding in other sites.
-- [ ] The hosted Supabase accepts the `analysis_writer` role. Check this first; if it does not, revisit the design in `openspec/changes/archive/2026-12-30-restrict-direct-writes/`.
-- [ ] CI applies new migrations to a database that already holds data, and checks staging after each deploy.
+- [x] Security headers are set: a content security policy and no embedding in other sites.
+- [x] The hosted Supabase accepts the `analysis_writer` role.
+- [x] CI applies new migrations to a database that already holds data.
+- [ ] CI checks staging after each deploy. The check is written and waits for the hosted environment.
 
 ### Acceptance criteria
 
@@ -55,7 +54,12 @@ Order may change after the prototype.
 3. **Usable product:** design system, app shell, filtering, and a `Connect your AI` guide that shows live connection status.
 4. **CV tailoring:** suggestions with accept and reject, ready-to-copy text, Canva copy, PDF from a JobPilot template.
 5. **Applications:** statuses, notes and linked CV versions, with manual submission.
-6. **Public release:** production environment, export and deletion, activity log, self-hosting guide, production checks.
+6. **Public release:** production environment, `main` as the default branch on GitHub again (it is `staging` for now, because CodeQL and Dependabot follow the default branch and `main` has no code yet), export and deletion, activity log, self-hosting guide, production checks.
+
+   Before registration opens:
+   - sign-in and account creation are separate modes, and account creation uses `autoComplete="new-password"`, so that password managers offer a new password;
+   - account creation responds the same way for new and already registered emails, so that nobody can find out who uses JobPilot. Test this against the hosted Auth service: turning on email confirmation alone does not prove it;
+   - accounts need a confirmed email, sent through an own mail service, and registration has bot protection.
 
 ## Coding-agent skills
 
@@ -64,6 +68,7 @@ A skill is added to `.claude/skills/` only after it has been read in full.
 | Skill | For | State |
 | --- | --- | --- |
 | `supabase`, `supabase-postgres-best-practices` | Migrations, RLS and auth | Added, copied from [supabase/agent-skills](https://github.com/supabase/agent-skills) at `c9be0e9` without changelogs |
+| `ponytail` | Writing the smallest complete change | Added, copied from [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) 5.4.0 at `c018488`. Only the skill: the plugin also runs its own code in every session |
 | `openspec-*` | Proposing, implementing and archiving changes | Added by `openspec init` |
 | `vercel-react-best-practices` | Writing and reviewing React and Next.js code | Before step 4 |
 | `web-design-guidelines` | Reviewing finished UI | With the first designed UI |

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { consentPath, parseRequestId } from "@/lib/connections/request";
 import { getSupabaseEnv } from "./env";
 
 /** Refreshes the session cookie and sends signed-out visitors to the login page. */
@@ -30,7 +31,11 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
 
   if (!data?.claims && request.nextUrl.pathname !== "/login") {
-    const redirect = NextResponse.redirect(new URL("/login", request.url));
+    const login = new URL("/login", request.url);
+    const requestId = parseRequestId(request.nextUrl.searchParams.get("authorization_id"));
+    if (request.nextUrl.pathname === consentPath && requestId) login.searchParams.set("authorization_id", requestId);
+
+    const redirect = NextResponse.redirect(login);
     for (const cookie of response.cookies.getAll()) {
       redirect.cookies.set(cookie);
     }

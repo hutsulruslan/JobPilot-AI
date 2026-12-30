@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-30. Implemented so far: sign-in, the data model and its isolation, and the MCP server for local use.
+Last updated: 2026-12-30. Implemented so far: sign-in, the data model and its isolation, the MCP server, and the connection of Claude through OAuth. The hosted staging environment is not set up yet.
 
 ## Overview
 
@@ -93,11 +93,35 @@ It cannot delete anything. Only signed-in users can call the functions, which ta
 
 ## Access
 
-- The UI uses Supabase Auth.
+- The UI uses Supabase Auth. Registration is closed, on the site and in Auth itself: the maintainer creates accounts. Every failed sign-in gets the same message, whether or not the account exists.
 - The MCP endpoint, `/api/mcp`, accepts only a valid Supabase access token of a user. Without one it answers 401 and does not redirect to the login page; the website's session cookie is not enough. Tools run with the user's token, so RLS applies to them too.
 - Local clients use a real token of a seeded user. `.mcp.json` runs `scripts/mcp-local-headers.mjs`, which signs in and prints the header, and refuses a Supabase URL that is not local. The endpoint has no development bypass, so there is nothing to switch off when it is deployed.
-- The deployed endpoint will get its tokens from the Supabase OAuth 2.1 server. This is not implemented yet.
+- Claude gets its token from the Supabase OAuth 2.1 server, see below.
 - The service role is not used by MCP tools.
+
+### Connecting Claude
+
+```text
+Claude → /api/mcp                  401 with a pointer to the discovery document
+       → discovery document        names this endpoint and the sign-in service (Supabase Auth)
+       → Supabase Auth             checks the client and its return address
+           → /oauth/consent        the user signs in and approves
+       → Supabase Auth             exchanges the code for a token that lasts one hour, renewable
+       → /api/mcp                  works as the user, under RLS
+```
+
+- **Known clients only.** The maintainer registers Claude in advance. Applications cannot register themselves, and Auth returns only to a registered address.
+- **Approval is a click, always.** For an application that was approved before, Auth issues a code as soon as the page asks about the request. JobPilot does not forward it by itself, because someone else could have sent the link. The user has to continue.
+- **The public address is configuration.** The discovery document takes it from Vercel's system variables, never from the Host header.
+- **Sign-in carries an id, not an address.** The page remembers only which request is waiting, so a link cannot send the user elsewhere.
+- **A token is a full session for data, not for the account.** It can read everything the user can, also past the MCP tools. Auth refuses it on every endpoint that changes the account, approves applications or manages connections, tested with Auth v2.200.0 in `tests/account-access.test.ts`.
+- **Disconnecting** ends the renewal at once. A token that was already issued works until it expires, at most one hour.
+
+### Page protection
+
+`src/proxy.ts` gives every page a content security policy with a new nonce, so an injected script does not run. No page can therefore be built in advance. The other headers, against embedding, content guessing and leaking addresses, come from `next.config.ts`. A deployed environment also has one Vercel rule that limits requests to `/login` and `/api/mcp`.
+
+Sign-in runs on the server, so Supabase sees Vercel's address instead of the visitor's. Its own limit for sign-in attempts is therefore shared by all visitors of the site.
 
 ## Environments
 
@@ -123,7 +147,7 @@ Plain Postgres is not enough: sign-in, `auth.uid()` and the roles behind RLS com
 
 Staging is a separate Vercel project, not a preview deployment. On Hobby, custom environments are not available, previews are protected by a Vercel login by default, and cron runs only on production deployments. Claude needs a stable public address, and collection needs cron.
 
-Each environment has its own database, auth settings, secrets and Claude connector. Real data is never copied to staging.
+Each environment has its own database, auth settings, secrets and Claude connector. Real data is never copied to staging. The local users have a public password, so they exist only in `supabase/users.sql`; staging loads `supabase/data.sql` for two users that the maintainer creates.
 
 ### Promotion
 
@@ -133,7 +157,9 @@ task branch → PR → staging (deploys to staging) → PR → main (deploys to 
 
 `main` is production. Merge `staging` into `main` with a merge commit, not a squash, so the two branches do not drift apart. An urgent fix made on `main` is merged back into `staging`.
 
-Vercel deploys code only. A GitHub Action will apply migrations, so each migration must also work with the previous version of the code.
+Vercel deploys code only, and only from the branch `staging` (`vercel.json`). GitHub Actions applies new migrations to staging after the checks pass. The two run independently, so each migration must also work with the previous version of the code. A pull request tests its migrations on a database that was built from the base branch and already holds data.
+
+After each deploy, `scripts/check-deployment.mjs` checks from outside that the public settings are still right: no registration, the discovery document, the headers. [Staging setup](staging-setup.md) lists all settings.
 
 Database migrations follow the same path: local, staging, then production. A migration that has reached staging is never edited; a new one is added.
 

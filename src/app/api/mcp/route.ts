@@ -1,10 +1,11 @@
 import { createMcpHandler, requireBearerAuth } from "@modelcontextprotocol/server";
 import { connectAsUser, tokenVerifier } from "@/lib/mcp/auth";
+import { getDiscoveryUrl } from "@/lib/mcp/discovery";
 import { createJobPilotServer } from "@/lib/mcp/server";
 
-const authenticate = requireBearerAuth({ verifier: tokenVerifier });
-
 async function handle(request: Request) {
+  // A refusal tells the client where to find out how to sign in.
+  const authenticate = requireBearerAuth({ verifier: tokenVerifier, resourceMetadataUrl: getDiscoveryUrl() });
   const auth = await authenticate(request);
   if (auth instanceof Response) return auth;
 

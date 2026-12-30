@@ -11,7 +11,7 @@ if (hostname !== "127.0.0.1" && hostname !== "localhost") {
   throw new Error(`Tests run only against local Supabase, not ${hostname}`);
 }
 
-const password = "jobpilot-local";
+export const password = "jobpilot-local";
 
 /** Same public key as the app, no privileges of its own. */
 export function connect() {
@@ -59,7 +59,7 @@ export async function createUser(admin: Admin) {
     insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
     values (${id}, ${id}, jsonb_build_object('sub', ${id}::text, 'email', ${email}::text, 'email_verified', true),
       'email', now(), now(), now())`;
-  return { id, ...(await signIn(email)) };
+  return { id, email, ...(await signIn(email)) };
 }
 
 export type TestUser = Awaited<ReturnType<typeof createUser>>;

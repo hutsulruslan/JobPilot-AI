@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/lib/auth/actions";
+import { Connections } from "./connections";
 
 const tables = [
   { name: "profile_items", label: "Profile items" },
@@ -35,6 +36,7 @@ export default async function HomePage() {
           </div>
         ))}
       </dl>
+      <Connections supabase={supabase} />
       <form action={signOut}>
         <button className="border px-4 py-2">Sign out</button>
       </form>

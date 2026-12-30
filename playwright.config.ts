@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// The tests prepare data in local Supabase, like those in Vitest. CI and developers have this file.
+process.loadEnvFile(".env.local");
+
 // Port 3000 belongs to `npm run dev`.
 const port = 3100;
 const baseURL = `http://localhost:${port}`;
