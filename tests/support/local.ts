@@ -92,6 +92,14 @@ export async function addVacancies<Count extends number>(admin: Admin, user: Tes
   return ids as ListOf<string, Count>;
 }
 
+/** Adds finished runs that started at the given time. */
+export async function addRuns(admin: Admin, user: TestUser, count: number, startedAt: Date) {
+  await admin`
+    insert into public.runs (user_id, trigger, status, started_at, finished_at)
+    select ${user.id}, 'manual', case when n % 2 = 0 then 'completed' else 'failed' end, ${startedAt}, ${startedAt}
+    from generate_series(1, ${count}::integer) as n`;
+}
+
 export async function addProfileItem(admin: Admin, user: TestUser, title: string, confirmed = true) {
   const rows = await admin<{ id: string }[]>`
     insert into public.profile_items (user_id, kind, title, confirmed_at)

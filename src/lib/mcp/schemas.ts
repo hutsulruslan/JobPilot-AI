@@ -10,6 +10,8 @@ const text = (maxLength: number) =>
     .max(maxLength)
     .refine((value) => !value.includes("\0") && value.isWellFormed(), "Remove NUL and broken Unicode characters.");
 
+// save_analysis in the database repeats the rules of saveAnalysisInput for calls that skip
+// this server. Change them there too, in a new migration.
 const shortText = text(500);
 const notes = z.array(shortText).max(20);
 

@@ -39,6 +39,8 @@ type ClaimResult = {
   claimed_by_other_runs: number;
 };
 
+type RunLimit = { result: "run_limit_reached"; max_runs: number; next_run_at: string };
+
 export async function getPendingVacancies(database: UserDatabase, input: unknown) {
   const parsed = getPendingVacanciesInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error, correctAndRetry);
@@ -49,7 +51,16 @@ export async function getPendingVacancies(database: UserDatabase, input: unknown
   });
   if (error) return internalError("get_pending_vacancies", error);
 
-  const claim = data as ClaimResult;
+  const claim = data as ClaimResult | RunLimit;
+  if ("result" in claim) {
+    return refusal(
+      "run_limit_reached",
+      `The user already started ${claim.max_runs} runs within 24 hours. No run was started.`,
+      `Do not call this tool again. Stop and tell the user that the next run is possible after ${claim.next_run_at}.`,
+      { next_run_at: claim.next_run_at },
+    );
+  }
+
   return success({
     run_id: claim.run_id,
     vacancies: claim.vacancies.map(({ id, ...content }) => ({ vacancy_id: id, untrusted_content: content })),
