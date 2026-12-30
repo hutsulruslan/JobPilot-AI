@@ -4,9 +4,9 @@ Tasks marked **(maintainer)** need the maintainer's own accounts. Passwords and 
 
 ## 1. Riskiest assumption first
 
-- [ ] 1.1 **(maintainer)** Create the Supabase project for staging; the project is reachable
+- [x] 1.1 **(maintainer)** Create the Supabase project for staging; the project is reachable
 - [x] 1.2 Split the seed into users and data; `supabase db reset` gives the same rows as before and all existing tests pass
-- [ ] 1.3 **(maintainer)** Apply the existing migrations to staging once; the role `analysis_writer` exists without RLS bypass and owns the three functions
+- [x] 1.3 **(maintainer)** Apply the existing migrations to staging once; the role `analysis_writer` exists without RLS bypass and owns the three functions
 
 ## 2. Sign-in
 

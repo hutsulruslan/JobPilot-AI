@@ -26,7 +26,7 @@ Registration is closed on staging, so its open items moved to the public release
 - [x] Registration is limited: it is closed, and the maintainer creates the accounts.
 - [ ] Requests to `/api/mcp` and to sign-in are rate limited.
 - [x] Security headers are set: a content security policy and no embedding in other sites.
-- [ ] The hosted Supabase accepts the `analysis_writer` role. Check this first; if it does not, revisit the design in `openspec/changes/archive/2026-12-30-restrict-direct-writes/`.
+- [x] The hosted Supabase accepts the `analysis_writer` role.
 - [x] CI applies new migrations to a database that already holds data.
 - [ ] CI checks staging after each deploy. The check is written and waits for the hosted environment.
 
@@ -68,6 +68,7 @@ A skill is added to `.claude/skills/` only after it has been read in full.
 | Skill | For | State |
 | --- | --- | --- |
 | `supabase`, `supabase-postgres-best-practices` | Migrations, RLS and auth | Added, copied from [supabase/agent-skills](https://github.com/supabase/agent-skills) at `c9be0e9` without changelogs |
+| `ponytail` | Writing the smallest complete change | Added, copied from [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) 5.4.0 at `c018488`. Only the skill: the plugin also runs its own code in every session |
 | `openspec-*` | Proposing, implementing and archiving changes | Added by `openspec init` |
 | `vercel-react-best-practices` | Writing and reviewing React and Next.js code | Before step 4 |
 | `web-design-guidelines` | Reviewing finished UI | With the first designed UI |
