@@ -1,0 +1,152 @@
+import type { TransactionSql } from "postgres";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { addVacancies, connectAsAdmin, createUser, deleteUser, single, type TestUser } from "./support/local";
+
+// The role behind the writing functions. Its limits are what keeps security definer safe here.
+const admin = connectAsAdmin();
+
+afterAll(() => admin.end());
+
+describe("permissions", () => {
+  it("gives the role no special powers", async () => {
+    const role = single(await admin`select * from pg_roles where rolname = 'analysis_writer'`);
+    expect(role).toMatchObject({
+      rolcanlogin: false,
+      rolsuper: false,
+      rolbypassrls: false,
+      rolcreaterole: false,
+      rolcreatedb: false,
+      rolreplication: false,
+    });
+    const memberships = await admin`
+      select roleid::regrole::text as role from pg_auth_members where member = 'analysis_writer'::regrole`;
+    expect(memberships.map((row) => row.role)).toEqual(["authenticated"]);
+    // Only the role that applies migrations may act as the writer.
+    const members = await admin`
+      select distinct member::regrole::text as role from pg_auth_members where roleid = 'analysis_writer'::regrole`;
+    expect(members.map((row) => row.role)).toEqual(["postgres"]);
+    const schema = single(await admin`select has_schema_privilege('analysis_writer', 'public', 'create') as allowed`);
+    expect(schema.allowed).toBe(false);
+  });
+
+  // Checks columns too: a grant on one column is not visible as a grant on the table.
+  it("lets only the role write, and only the columns the functions change", async () => {
+    const writable = await admin`
+      select role.name || ' ' || lower(privilege.name) || ' ' || c.relname as grant,
+        array_agg(a.attname::text order by a.attname) as columns
+      from pg_class c
+      join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+      cross join unnest(array['anon', 'authenticated', 'analysis_writer']) as role (name)
+      cross join unnest(array['INSERT', 'UPDATE']) as privilege (name)
+      where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm', 'f')
+        and has_column_privilege(role.name, c.oid, a.attnum, privilege.name)
+      group by 1`;
+    expect(Object.fromEntries(writable.map((row) => [row.grant, row.columns]))).toEqual({
+      "analysis_writer insert analyses": [
+        "gaps", "matches", "recommendation", "run_id", "uncertainties", "user_id", "vacancy_id",
+      ],
+      "analysis_writer insert runs": ["claimed_count", "finished_at", "status", "trigger", "user_id"],
+      "analysis_writer update runs": ["analyzed_count", "failed_count", "finished_at", "status"],
+      "analysis_writer update vacancies": [
+        "attempts", "claim_expires_at", "claimed_by_run_id", "refused_saves", "status",
+      ],
+    });
+  });
+
+  it("lets nobody delete or truncate", async () => {
+    const allowed = await admin`
+      select role.name, c.relname
+      from pg_class c cross join unnest(array['anon', 'authenticated', 'analysis_writer']) as role (name)
+      where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm', 'f')
+        and has_table_privilege(role.name, c.oid, 'DELETE, TRUNCATE')`;
+    expect([...allowed]).toEqual([]);
+  });
+
+  // Covers functions added later. Supabase's own functions belong to its own roles.
+  it("runs every privileged function as the role, with an empty search path, for signed-in users only", async () => {
+    const functions = await admin`
+      select p.proname as name, p.proowner::regrole::text as owner, p.proconfig as config,
+        array(
+          select role from unnest(array['anon', 'authenticated', 'service_role']) as role
+          where has_function_privilege(role, p.oid, 'execute')
+        ) as callers
+      from pg_proc p
+      where p.prosecdef
+        and (p.pronamespace = 'public'::regnamespace or p.proowner in ('postgres'::regrole, 'analysis_writer'::regrole))
+      order by p.proname`;
+    expect(functions.map((row) => row.name)).toEqual(
+      expect.arrayContaining(["claim_vacancies", "refuse_analysis", "save_analysis"]),
+    );
+    for (const { name, ...rules } of functions) {
+      expect(rules, name).toEqual({
+        owner: "analysis_writer",
+        config: ['search_path=""'],
+        callers: ["authenticated"],
+      });
+    }
+  });
+});
+
+describe("row level security for the role", () => {
+  class Rollback extends Error {}
+  let user: TestUser;
+  let other: TestUser;
+
+  beforeAll(async () => {
+    [user, other] = await Promise.all([createUser(admin), createUser(admin)]);
+    for (const owner of [user, other]) {
+      await addVacancies(admin, owner, 2);
+      await owner.client.rpc("claim_vacancies", { p_limit: 1, p_trigger: "manual" });
+    }
+  });
+
+  afterAll(async () => {
+    await deleteUser(admin, user);
+    await deleteUser(admin, other);
+  });
+
+  /** Acts as the role on behalf of a user, like the code inside the functions. Always rolled back. */
+  async function asWriter<Result>(userId: string | null, work: (tx: TransactionSql) => Promise<Result>) {
+    let result: Result | undefined;
+    await admin
+      .begin(async (tx) => {
+        await tx`select set_config('request.jwt.claims', ${JSON.stringify(userId ? { sub: userId } : {})}, true)`;
+        await tx`set local role analysis_writer`;
+        result = await work(tx);
+        throw new Rollback();
+      })
+      .catch((error) => {
+        if (!(error instanceof Rollback)) throw error;
+      });
+    return result as Result;
+  }
+
+  it("changes only the user's own rows when an update has no filter", async () => {
+    const changed = await asWriter(user.id, async (tx) => [
+      await tx`update public.vacancies set refused_saves = 1 returning user_id`,
+      await tx`update public.runs set analyzed_count = 1 returning user_id`,
+    ]);
+    expect(changed.map((rows) => rows.map((row) => row.user_id))).toEqual([[user.id, user.id], [user.id]]);
+  });
+
+  it("changes nothing without a user", async () => {
+    const changed = await asWriter(null, (tx) => tx`update public.vacancies set refused_saves = 1 returning id`);
+    expect([...changed]).toEqual([]);
+  });
+
+  it("cannot create rows for another user", async () => {
+    const run = single(await admin`select id from public.runs where user_id = ${other.id}`);
+    const vacancy = single(
+      await admin`select id from public.vacancies where user_id = ${other.id} and claimed_by_run_id = ${run.id}`,
+    );
+    const refused = { code: "42501", message: expect.stringContaining("row-level security") };
+    await expect(
+      asWriter(user.id, (tx) => tx`insert into public.runs (user_id, trigger) values (${other.id}, 'manual')`),
+    ).rejects.toMatchObject(refused);
+    await expect(
+      asWriter(user.id, (tx) => tx`
+        insert into public.analyses (user_id, vacancy_id, run_id, recommendation)
+        values (${other.id}, ${vacancy.id}, ${run.id}, 'apply')`),
+    ).rejects.toMatchObject(refused);
+  });
+});
