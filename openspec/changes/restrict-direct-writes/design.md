@@ -34,7 +34,7 @@ The limits then exist in two places. A test sends the largest valid analysis thr
 
 ### 3. Twenty runs in 24 hours
 
-A run claims up to five vacancies, so 20 runs cover 100 a day, far above one scheduled run and a few manual ones. It also ends a loop in which a model keeps starting new runs. The limit is counted from the `runs` table; two calls at the same moment may exceed it by one, which does no harm.
+A run claims up to five vacancies, so 20 runs cover 100 a day, far above one scheduled run and a few manual ones. It also ends a loop in which a model keeps starting new runs. The limit is counted from the `runs` table; calls that arrive at the same moment do not see each other, so a burst can exceed it: 200 parallel calls after 19 runs gave 29. After that no run starts. A strict limit would make runs wait for each other, and a few extra rows do no harm.
 
 *Alternative:* a rate limit on the endpoint. That comes with the deployment, and it does not cover direct calls to the database.
 

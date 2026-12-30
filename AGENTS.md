@@ -42,7 +42,7 @@ Main session:
 - gives each sub-session a brief: goal, files it owns, what done looks like, checks to run;
 - reviews every result itself: reads the diff, runs the checks, compares with the acceptance criteria. A sub-session's report is not proof;
 - opens the PR into `staging`. The maintainer decides on the merge;
-- after the merge, deletes the task branch locally and on GitHub once it is fully merged. `main` and `staging` are never deleted.
+- deletes each branch as soon as work in it is finished and fully merged: a sub-session's branch and worktree right after merging it into the task branch, the task branch locally and on GitHub right after its PR is merged. `main` and `staging` are never deleted.
 
 Sub-session:
 
