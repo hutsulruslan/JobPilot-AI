@@ -1,8 +1,8 @@
 # Implementation plan
 
-Last updated: 2026-12-29
+Last updated: 2026-12-30
 
-**Status:** milestone 1, step 1 is done. Step 2 works locally and waits for its pull request; see `openspec/changes/add-mcp-server/`.
+**Status:** milestone 1, steps 1 and 2 are done, and direct database writes are closed. Next is step 3.
 
 ## Milestone 1: prototype
 
@@ -20,10 +20,16 @@ Step 3 carries the most risk, so it comes as soon as there are tools to connect:
 
 ### Before step 3 goes public
 
-Found in the review of step 1. Both change the sign-in form, so they are done together with email confirmation.
+The first two were found in the review of step 1 and change the sign-in form, so they are done together with email confirmation.
 
 - [ ] Sign-in and account creation are separate modes, and account creation uses `autoComplete="new-password"`, so that password managers offer a new password.
 - [ ] Account creation responds the same way for new and already registered emails, so that nobody can find out who uses JobPilot. Test this against the staging Auth service: turning on email confirmation alone does not prove it.
+- [ ] The sign-in form shows its own messages, not the raw ones from Supabase.
+- [ ] Registration is limited: confirmed email plus bot protection, or a list of allowed addresses.
+- [ ] Requests to `/api/mcp` and to sign-in are rate limited.
+- [ ] Security headers are set: a content security policy and no embedding in other sites.
+- [ ] The hosted Supabase accepts the `analysis_writer` role. Check this first; if it does not, revisit the design in `openspec/changes/archive/2026-12-30-restrict-direct-writes/`.
+- [ ] CI applies new migrations to a database that already holds data, and checks staging after each deploy.
 
 ### Acceptance criteria
 

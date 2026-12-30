@@ -20,4 +20,4 @@
 
 - [x] 4.1 Update the isolation section and the tool rules in `docs/architecture.md`; they match the spec
 - [x] 4.2 Repeat the three attempts from `proposal.md` against the local API as a signed-in user; all are refused
-- [ ] 4.3 CI is green on the pull request
+- [x] 4.3 CI is green on the pull request
