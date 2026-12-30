@@ -53,6 +53,15 @@ describe("permissions", () => {
     });
   });
 
+  // The Supabase advisors stay silent about a table without RLS until a role gets access to it.
+  it("has row level security on every table, including ones added later", async () => {
+    const tables = await admin`
+      select relname as name, relrowsecurity as protected from pg_class
+      where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')`;
+    expect(tables.length).toBeGreaterThanOrEqual(4);
+    expect(tables.filter((table) => !table.protected).map((table) => table.name)).toEqual([]);
+  });
+
   it("lets nobody delete or truncate", async () => {
     const allowed = await admin`
       select role.name, c.relname
