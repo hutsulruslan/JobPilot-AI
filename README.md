@@ -21,6 +21,9 @@ Sign in as `john@example.test` or `jane@example.test` with the password `jobpilo
 | --- | --- |
 | `npm run lint`, `npm run typecheck` | Static checks |
 | `npm test` | Tests data isolation, analysis runs, the MCP tools and the login redirect. Needs local Supabase and `.env.local`, but no running app |
+| `npm run test:browser` | Builds the app and tests sign-in and the MCP endpoint in Chromium, on port 3100. Needs local Supabase and `.env.local`. Run `npx playwright install --only-shell chromium` once before |
+| `npx supabase db advisors --fail-on warn` | Checks the local database for security and performance problems |
+| `npx openspec validate --all --strict` | Checks the format of specs and changes |
 | `npm run db:reset` | Recreates the local database from migrations and seed data |
 | `npm run db:types` | Regenerates database types after a migration |
 

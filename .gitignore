@@ -28,6 +28,8 @@ CLAUDE.local.md
 
 # Tests, logs, OS and editor files
 coverage/
+playwright-report/
+test-results/
 *.log
 .DS_Store
 Thumbs.db

@@ -21,5 +21,5 @@
 
 ## 4. Integration checks
 
-- [ ] 4.1 Run the new tests in CI; the pull request is green
+- [x] 4.1 Run the new tests in CI; the pull request is green
 - [x] 4.2 Call all three tools from Claude Code on the seeded data; one vacancy is analyzed and stored with valid evidence
