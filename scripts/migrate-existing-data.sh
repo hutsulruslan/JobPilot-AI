@@ -2,6 +2,7 @@
 # Applies new migrations to a local database that already holds data, as a deploy will.
 # Usage: scripts/migrate-existing-data.sh <git ref with the migrations that are already deployed>
 # It recreates the local database.
+# FAILED_MIGRATION names one migration file that a deploy could not apply, so it may still change.
 set -euo pipefail
 
 base=$1
@@ -21,6 +22,9 @@ fi
 
 # A deployed migration never runs again, so a change to it would silently not arrive.
 changed=$(git diff --name-only --no-renames --diff-filter=MD "$base" -- supabase/migrations)
+if [ -n "${FAILED_MIGRATION:-}" ]; then
+  changed=$(grep -vxF "supabase/migrations/$FAILED_MIGRATION" <<<"$changed" || true)
+fi
 if [ -n "$changed" ]; then
   echo "These migrations are already deployed. Add a new one instead of changing them:"
   echo "$changed"
@@ -30,6 +34,8 @@ fi
 old=$(mktemp -d)
 trap 'rm -rf "$old"' EXIT
 git archive "$base" supabase | tar -x -C "$old"
+# The deployed database does not have it either.
+if [ -n "${FAILED_MIGRATION:-}" ]; then rm -f "$old/supabase/migrations/$FAILED_MIGRATION"; fi
 
 echo "Building the database of $base with its seed data"
 npx supabase stop --no-backup </dev/null

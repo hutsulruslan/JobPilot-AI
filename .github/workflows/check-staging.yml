@@ -8,10 +8,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}
-  cancel-in-progress: true
-
 jobs:
   check:
     name: Check the deployed app
@@ -21,6 +17,10 @@ jobs:
       vars.STAGING_URL != '' && (github.event_name == 'workflow_dispatch' ||
       (github.event.deployment_status.state == 'success' &&
       startsWith(github.event.deployment_status.environment, 'Production')))
+    # On the job, not the workflow: a skipped run must not cancel a running check.
+    concurrency:
+      group: check-staging
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

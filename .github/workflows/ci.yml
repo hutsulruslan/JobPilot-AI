@@ -85,6 +85,8 @@ jobs:
         run: bash scripts/migrate-existing-data.sh "$BASE"
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          # Set by the maintainer only after a migration failed on staging, see docs/staging-setup.md.
+          FAILED_MIGRATION: ${{ vars.FAILED_MIGRATION }}
       - run: npm run env:local
       - run: npm test
 

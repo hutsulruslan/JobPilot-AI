@@ -67,13 +67,17 @@ const checks = {
   },
   "Pages carry the protective headers and a new nonce each time": async () => {
     const [first, second] = [await get(`${app}/login`), await get(`${app}/login`)];
-    equal(first.status, 200, "The status of the sign-in page");
     const policy = first.headers.get("content-security-policy");
-    for (const rule of ["'nonce-", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'"]) {
+    const nonces = [first, second].map((page) => {
+      equal(page.status, 200, "The status of the sign-in page");
+      return page.headers.get("content-security-policy")?.match(/'nonce-([^']+)'/)?.[1];
+    });
+    for (const rule of ["object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'"]) {
       contains(policy, rule, "Content-Security-Policy");
     }
     if (/unsafe-(inline|eval)/.test(policy)) throw new Error("Content-Security-Policy allows unsafe code");
-    if (policy === second.headers.get("content-security-policy")) throw new Error("The nonce is not new");
+    if (!nonces[0] || !nonces[1]) throw new Error("Content-Security-Policy has no nonce");
+    if (nonces[0] === nonces[1]) throw new Error("The nonce is not new");
     equal(first.headers.get("x-frame-options"), "DENY", "X-Frame-Options");
     equal(first.headers.get("x-content-type-options"), "nosniff", "X-Content-Type-Options");
     equal(first.headers.get("referrer-policy"), "same-origin", "Referrer-Policy");

@@ -54,7 +54,7 @@ Create the environment before switching the job on.
    | `STAGING_URL` | The address of the app, `https://...` | The check after each deploy |
    | `STAGING_SUPABASE_PUBLISHABLE_KEY` | The same publishable key as in Vercel | Needed by that check |
 
-   Without the first two the jobs are skipped. Delete `STAGING_MIGRATIONS` to stop migrations at once.
+   Without the first two the jobs are skipped. Deleting `STAGING_MIGRATIONS` prevents later migration jobs. To stop a running one, cancel its workflow run; migrations that it already applied stay.
 4. Add **Migrations on existing data** to the required checks of `staging`.
 5. Run **Actions → Check staging → Run workflow** and fix what it reports. On your own machine, in Bash:
 
@@ -119,7 +119,7 @@ The feature is a research preview and may change.
 | Problem | Do |
 | --- | --- |
 | The project is paused after a week without activity | Resume it in the Supabase dashboard |
-| A migration fails on staging | Nothing after it is applied. Fix it with a new commit |
+| A migration fails on staging | Nothing after it is applied. CI refuses changes to existing migrations, so set the repository variable `FAILED_MIGRATION` to its file name, fix the file in a pull request, and delete the variable after it was applied. First check in Supabase, **Database → Migrations**, that it is really missing there |
 | The connection should stop | Disconnect it on the home page. Access that is already open ends within one hour |
 | Everything should stop | Delete the client in Supabase, then pause the project |
 
