@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-30
 
-**Status:** milestone 1, steps 1 and 2 are done, and direct database writes are closed. Next is step 3.
+**Status:** milestone 1, steps 1 and 2 are done, and direct database writes are closed. Step 3 is approved and in progress: `openspec/changes/add-staging/`.
 
 ## Milestone 1: prototype
 
@@ -55,7 +55,7 @@ Order may change after the prototype.
 3. **Usable product:** design system, app shell, filtering, and a `Connect your AI` guide that shows live connection status.
 4. **CV tailoring:** suggestions with accept and reject, ready-to-copy text, Canva copy, PDF from a JobPilot template.
 5. **Applications:** statuses, notes and linked CV versions, with manual submission.
-6. **Public release:** production environment, export and deletion, activity log, self-hosting guide, production checks.
+6. **Public release:** production environment, `main` as the default branch on GitHub again (it is `staging` for now, because CodeQL and Dependabot follow the default branch and `main` has no code yet), export and deletion, activity log, self-hosting guide, production checks.
 
 ## Coding-agent skills
 
