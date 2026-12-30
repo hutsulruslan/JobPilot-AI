@@ -1,13 +1,15 @@
 "use client";
 
 import { useActionState } from "react";
-import { authenticate } from "@/lib/auth/actions";
+import { signIn } from "@/lib/auth/actions";
 
-export function LoginForm() {
-  const [state, formAction, pending] = useActionState(authenticate, null);
+/** `requestId` names a connection that waits for this sign-in. */
+export function LoginForm({ requestId }: { requestId: string | null }) {
+  const [state, formAction, pending] = useActionState(signIn, null);
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
+      {requestId && <input type="hidden" name="authorization_id" value={requestId} />}
       <label className="flex flex-col gap-1">
         Email
         <input
@@ -26,19 +28,13 @@ export function LoginForm() {
           type="password"
           autoComplete="current-password"
           required
-          minLength={8}
           className="border p-2"
         />
       </label>
       <p role="status">{state?.message}</p>
-      <div className="flex gap-2">
-        <button name="intent" value="sign-in" disabled={pending} className="border px-4 py-2">
-          Sign in
-        </button>
-        <button name="intent" value="sign-up" disabled={pending} className="border px-4 py-2">
-          Create account
-        </button>
-      </div>
+      <button disabled={pending} className="self-start border px-4 py-2">
+        Sign in
+      </button>
     </form>
   );
 }
