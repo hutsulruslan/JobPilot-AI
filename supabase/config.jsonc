@@ -79,7 +79,8 @@
       "enabled": true,
       // Specifies an ordered list of seed files to load during db reset.
       // Supports glob patterns relative to supabase directory: "./seeds/*.sql"
-      "sql_paths": ["./seed.sql"]
+      // users.sql holds a public password and stays local. data.sql is also loaded on staging.
+      "sql_paths": ["./users.sql", "./data.sql"]
     },
 
     "network_restrictions": {

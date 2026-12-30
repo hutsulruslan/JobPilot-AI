@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
-// The fictional user from supabase/seed.sql, where this password is already public.
+// The fictional user from supabase/users.sql, where this password is already public.
 const email = "john@example.test";
 const password = "jobpilot-local";
 

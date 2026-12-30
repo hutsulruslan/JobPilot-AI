@@ -12,7 +12,7 @@ import {
   type TestUser,
 } from "./support/local";
 
-// Uses the fictional users from supabase/seed.sql and the same public key as the app.
+// Uses the fictional users from supabase/users.sql and the same public key as the app.
 const tables = ["profile_items", "vacancies", "analyses", "runs"] as const;
 const permissionDenied = "42501";
 
