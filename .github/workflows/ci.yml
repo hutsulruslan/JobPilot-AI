@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A push may be applying migrations to staging, so only runs of pull requests are cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # Supabase services that no test uses. Without them the start is faster.
@@ -65,6 +66,28 @@ jobs:
       - name: Generated database types are up to date
         run: npm run db:types && git diff --exit-code src/lib/supabase/database.types.ts
 
+  existing-data:
+    name: Migrations on existing data
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The base commit is needed too.
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Apply new migrations to the database of the base commit
+        run: bash scripts/migrate-existing-data.sh "$BASE"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      - run: npm run env:local
+      - run: npm test
+
   browser:
     name: Browser test
     runs-on: ubuntu-latest
@@ -91,6 +114,41 @@ jobs:
           path: playwright-report/
           if-no-files-found: ignore
           retention-days: 7
+
+  staging-migrations:
+    name: Apply migrations to staging
+    needs: [checks, isolation, existing-data]
+    # Skipped until the maintainer switches it on, see docs/staging-setup.md.
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/staging' &&
+      vars.STAGING_MIGRATIONS == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # GitHub gives the secret only to this environment, and the environment only to the branch `staging`.
+    environment: staging
+    concurrency:
+      group: staging-migrations
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Apply new migrations, without seed data
+        run: |
+          # GitHub hides the whole secret in logs. Hide the password alone too, encoded and decoded.
+          # shellcheck disable=SC2016
+          node -e '
+            const { password } = new URL(process.env.STAGING_DB_URL);
+            for (const text of new Set([password, decodeURIComponent(password)])) console.log(`::add-mask::${text}`);
+          '
+          npx supabase db push --yes --remote="$STAGING_DB_URL"
+        env:
+          STAGING_DB_URL: ${{ secrets.STAGING_DB_URL }}
 
   # Not a required check: a new advisory must not block an unrelated pull request.
   audit:
