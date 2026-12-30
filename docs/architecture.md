@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-29. Implemented so far: sign-in, the data model and its isolation, and the MCP server for local use.
+Last updated: 2026-12-30. Implemented so far: sign-in, the data model and its isolation, and the MCP server for local use.
 
 ## Overview
 
@@ -43,6 +43,10 @@ The set is narrow on purpose. No tool deletes data, changes the profile, or cont
 - the vacancy is not currently claimed by that run;
 - a match cites no profile item, or one that does not exist, is unconfirmed or belongs to someone else.
 
+The database checks the same shape and evidence rules again, so a call that skips the MCP server cannot store an invalid analysis either. For a wrong shape it gets a plain error that is not counted as a refusal.
+
+A user can start 20 runs within 24 hours. Every run counts, also one that found an empty queue. After that `get_pending_vacancies` starts nothing and returns the refusal `run_limit_reached` with the time of the next possible run and the instruction to stop. A run that already holds vacancies can still save them.
+
 Validation proves that the evidence exists, not that the reasoning is right. The user still reviews it.
 
 A refusal is a tool error with a code, the reason and one next step, so the model can correct the call. Wrong shapes and wrong evidence count together: the third refusal within a run marks the vacancy `failed`, so a model cannot spend the user's usage limit on one vacancy. For this reason the tools check their input themselves; the SDK would refuse it before it could be counted. A call without valid `run_id` and `vacancy_id` belongs to no vacancy and is not counted; only a limit in the client can stop such a loop. Internal errors reveal no details and tell the client to retry once, then stop.
@@ -68,20 +72,24 @@ All four have an owner and RLS. Claude reports the trigger type itself, so treat
 
 Isolation has three parts:
 
-- **Grants** decide whether a role can use a table. Signed-in users can read all four and write only what the tools need (see below). Signed-out visitors have no access.
+- **Grants** decide whether a role can use a table. Signed-in users can read all four tables and write to none. Signed-out visitors have no access.
 - **RLS policies** decide which rows are visible and writable.
 - **Foreign keys include the owner**, for example `(vacancy_id, user_id)`. Foreign key checks ignore RLS, so without this an analysis could point to another user's vacancy.
 
-| Table | Signed-in users may write |
+Everything in a browser is public, including the publishable key and the user's own token, so users can always call the database API directly. The only way to write is therefore through three Postgres functions that enforce the rules themselves: `claim_vacancies`, `save_analysis` and `refuse_analysis`. Each succeeds or fails as a whole.
+
+The functions are `security definer` and belong to the role `analysis_writer`. It cannot log in and does not bypass RLS, so a forgotten filter cannot reach another user's rows. The usual owner, `postgres`, does bypass RLS and must never own such a function. The role reads what the user can read and may write:
+
+| Table | `analysis_writer` may write |
 | --- | --- |
 | `runs` | Insert a run; update its status, counts of analyzed and failed vacancies, and finish time |
 | `vacancies` | Update the status, claim, attempts and refused saves |
 | `analyses` | Insert only |
 | `profile_items` | Nothing |
 
-Claiming, saving and counting refusals are Postgres functions, so each succeeds or fails as a whole. They are `security invoker`: they run as the user and RLS stays active inside them, so a forgotten filter cannot reach another user's rows. The price is the grants above, which also let users change the state of their own rows through the Supabase API. `security definer` would need no grants, but it would bypass RLS.
+It cannot delete anything. Only signed-in users can call the functions, which take the user from the token, never from an argument.
 
-`tests/rls.test.ts` checks grants and policies through the public API, as two different users. `tests/analysis-run.test.ts` covers the functions, and `tests/mcp.test.ts` calls the tools through a real MCP client.
+`tests/rls.test.ts` checks reading and refused writes through the public API, as two different users. `tests/writer-role.test.ts` checks the limits of the role and of every `security definer` function, `tests/analysis-run.test.ts` covers the functions, also when called directly with invalid data, and `tests/mcp.test.ts` calls the tools through a real MCP client.
 
 ## Access
 
