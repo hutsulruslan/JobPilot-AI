@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-31
 
-**Status:** milestone 1, steps 1 to 3 are done. Staging runs ([setup guide](staging-setup.md)), Claude is connected through OAuth, and the first scheduled run completed on 2026-12-31 while the maintainer's computer was asleep. Step 4 is built; the maintainer still has to look at it on staging.
+**Status:** milestone 1, steps 1 to 4 are done. Staging runs ([setup guide](staging-setup.md)), Claude is connected through OAuth, and the first scheduled run completed on 2026-12-31 while the maintainer's computer was asleep. The results page is on staging, and the maintainer has looked at it. Next is step 5.
 
 ## Milestone 1: prototype
 
@@ -28,7 +28,7 @@ Registration is closed on staging, so its open items moved to the public release
 - [x] Security headers are set: a content security policy and no embedding in other sites.
 - [x] The hosted Supabase accepts the `analysis_writer` role.
 - [x] CI applies new migrations to a database that already holds data.
-- [ ] CI checks staging after each deploy. The check passes when started by hand; it has not run after a deploy yet.
+- [x] CI checks staging after each deploy. (2026-12-31: started by Vercel's event, passed)
 
 ### Acceptance criteria
 

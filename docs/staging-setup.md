@@ -32,8 +32,9 @@ Staging holds fictional data only.
 
    System environment variables are exposed to a new project by default. JobPilot takes its public address from `VERCEL_PROJECT_PRODUCTION_URL` and refuses to work without it.
 4. **Deployment Protection:** keep Standard Protection. It protects the address of each single deployment and leaves the main address public, which Claude needs.
-5. Deploy `staging`. `vercel.json` limits automatic deployments to this branch and places the functions in Frankfurt. Push any other branch and check that no deployment appears.
-6. **Firewall → Configure → New Rule**, the one rate limiting rule that Hobby allows:
+5. **Settings → Git:** turn on **`repository_dispatch` Events**. This event starts the check in GitHub after each deploy (section 3). Leave **`deployment_status` Events** off: nothing uses them.
+6. Deploy `staging`. `vercel.json` limits automatic deployments to this branch and places the functions in Frankfurt. Push any other branch and check that no deployment appears.
+7. **Firewall → Configure → New Rule**, the one rate limiting rule that Hobby allows:
    - If **Request Path** *is any of* `/login`, `/api/mcp`
    - Then **Rate Limit**: fixed window, 60 seconds, 60 requests, by IP, answer 429
    - **Review Changes**, then **Publish**
