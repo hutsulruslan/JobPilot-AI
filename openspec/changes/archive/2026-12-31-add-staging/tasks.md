@@ -34,7 +34,7 @@ Tasks marked **(maintainer)** need the maintainer's own accounts. Passwords and 
 
 ## 6. Staging
 
-- [ ] 6.1 **(maintainer)** Create the Vercel project, the GitHub environment with its secret, and the settings listed in the setup guide; the deploy check passes
+- [x] 6.1 **(maintainer)** Create the Vercel project, the GitHub environment with its secret, and the settings listed in the setup guide; the deploy check passes
 - [x] 6.2 **(maintainer)** Create the two staging users and load the fictional data; both can sign in and see only their own data
 - [x] 6.3 **(maintainer)** Register Claude as a client and add the connector; a manual run stores analyses
 - [x] 6.4 Exceed the request limit on purpose; the answer is 429

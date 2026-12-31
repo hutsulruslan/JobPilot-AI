@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-31
 
-**Status:** milestone 1, steps 1 and 2 are done, and direct database writes are closed. Step 3 works: staging runs ([setup guide](staging-setup.md)), Claude is connected through OAuth, and the first scheduled run completed on 2026-12-31 while the maintainer's computer was asleep. Next is step 4.
+**Status:** milestone 1, steps 1 to 3 are done. Staging runs ([setup guide](staging-setup.md)), Claude is connected through OAuth, and the first scheduled run completed on 2026-12-31 while the maintainer's computer was asleep. Next is step 4.
 
 ## Milestone 1: prototype
 

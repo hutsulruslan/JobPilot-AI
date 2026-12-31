@@ -9,7 +9,7 @@ Staging holds fictional data only.
 ## 1. Supabase
 
 1. Create a project in the region Frankfurt (`eu-central-1`), the same region as the app. Turn off **Grant API access to new tables automatically**, because the migrations grant access themselves. Keep the database password in a password manager; letters and digits only avoid trouble in the connection string.
-2. Apply the migrations. Task 1.3 of the change `add-staging` does this once by hand; later GitHub does it (section 3).
+2. Apply the migrations. The first time do it by hand with `npx supabase db push --remote=<connection string>`; later GitHub does it (section 3).
 3. **Authentication → Sign In / Providers:**
    - turn off **Allow new users to sign up**, **Allow anonymous sign-ins** and **Allow manual linking**;
    - email provider: set **Minimum password length** to 12 or more, choose **Lowercase, uppercase letters, digits and symbols**, and turn off **Enable magic links and email OTP**;
