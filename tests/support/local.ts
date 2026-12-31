@@ -29,7 +29,7 @@ export async function signIn(email: string) {
 
 /** Superuser connection to prepare and inspect data. The address is the CLI's fixed local default. */
 export function connectAsAdmin() {
-  return postgres("postgresql://postgres:postgres@127.0.0.1:54322/postgres", { max: 3 });
+  return postgres("postgresql://postgres:postgres@127.0.0.1:54322/postgres", { max: 3, onnotice: () => {} });
 }
 
 export type Admin = ReturnType<typeof connectAsAdmin>;
@@ -106,4 +106,71 @@ export async function addProfileItem(admin: Admin, user: TestUser, title: string
     values (${user.id}, 'skill', ${title}, ${confirmed ? new Date() : null})
     returning id`;
   return single(rows).id;
+}
+
+export type Match = { requirement: string; explanation: string; profile_item_ids: string[] };
+
+type VacancyFields = {
+  title: string;
+  company?: string;
+  description?: string;
+  url?: string;
+  status?: "queued" | "analyzing" | "failed";
+  /** The run that holds the vacancy, and until when. Together with the status "analyzing". */
+  claim?: { runId: string; expiresAt: Date };
+  attempts?: number;
+  refusedSaves?: number;
+  analysis?: { recommendation: "apply" | "consider" | "skip"; matches?: Match[]; gaps?: string[]; uncertainties?: string[] };
+};
+
+/** Adds one vacancy in any state that the functions in the database can leave it in. */
+export async function addVacancy(admin: Admin, user: TestUser, fields: VacancyFields) {
+  const { title, company = "", description = "Fictional.", url = null, claim, analysis } = fields;
+  const rows = await admin<{ id: string }[]>`
+    insert into public.vacancies (
+      user_id, title, company, description, url, status, claimed_by_run_id, claim_expires_at, attempts, refused_saves
+    ) values (
+      ${user.id}, ${title}, ${company}, ${description}, ${url}, ${analysis ? "done" : (fields.status ?? "queued")},
+      ${claim?.runId ?? null}, ${claim?.expiresAt ?? null}, ${fields.attempts ?? 0}, ${fields.refusedSaves ?? 0}
+    ) returning id`;
+  const { id } = single(rows);
+  if (analysis) {
+    const { recommendation, matches = [], gaps = [], uncertainties = [] } = analysis;
+    await admin`
+      insert into public.analyses (user_id, vacancy_id, run_id, recommendation, matches, gaps, uncertainties)
+      values (${user.id}, ${id}, ${await addRun(admin, user, { claimed: 1, analyzed: 1, startedAt: new Date("2026-01-01") })},
+        ${recommendation}, ${admin.json(matches)}, ${admin.json(gaps)}, ${admin.json(uncertainties)})`;
+  }
+  return id;
+}
+
+type RunFields = {
+  trigger?: "manual" | "scheduled";
+  status?: "running" | "completed" | "failed";
+  claimed?: number;
+  analyzed?: number;
+  failed?: number;
+  startedAt?: Date;
+};
+
+export async function addRun(admin: Admin, user: TestUser, fields: RunFields = {}) {
+  const { trigger = "manual", status = "completed", claimed = 0, analyzed = 0, failed = 0, startedAt = new Date() } = fields;
+  const rows = await admin<{ id: string }[]>`
+    insert into public.runs (user_id, trigger, status, claimed_count, analyzed_count, failed_count, started_at, finished_at)
+    values (${user.id}, ${trigger}, ${status}, ${claimed}, ${analyzed}, ${failed}, ${startedAt},
+      ${status === "running" ? null : startedAt})
+    returning id`;
+  return single(rows).id;
+}
+
+/**
+ * Makes every read of this user's vacancies fail in the database, for this user only: the length of
+ * the id is 36, so the policy divides by zero. Returns a function that ends it.
+ */
+export async function breakReading(admin: Admin, user: TestUser) {
+  const policy = admin(`Test: reading fails for ${user.id.slice(0, 8)}`);
+  await admin`
+    create policy ${policy} on public.vacancies as restrictive for select to authenticated
+    using (user_id <> ${admin.unsafe(`'${user.id}'`)} or 1 / (length(user_id::text) - 36) = 1)`;
+  return async () => void (await admin`drop policy if exists ${policy} on public.vacancies`);
 }

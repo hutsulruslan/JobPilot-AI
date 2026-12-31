@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { Client, StreamableHTTPClientTransport, type OAuthClientProvider } from "@modelcontextprotocol/client";
 import type { Page } from "@playwright/test";
 import {
@@ -154,12 +155,16 @@ test("explains a missing, unknown, expired or foreign request", async ({ page })
   expect(await admin`select id from auth.oauth_consents where client_id = ${clientId}`).toEqual([]);
 });
 
-test("the name of an application is shown as text", async ({ page }) => {
+test("the approval page is accessible and shows the name of an application as text", async ({ page }) => {
   const name = `<img src=x onerror="alert(1)">\u202e`;
   await admin`update auth.oauth_clients set client_name = ${name} where id = ${clientId}`;
   await openRequest(page, (await startConnection(clientId)).requestId);
   await expect(page.getByText('<img src=x onerror="alert(1)">', { exact: true })).toBeVisible();
   await expect(page.locator("img")).toHaveCount(0);
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme });
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  }
 });
 
 test("an approved application needs a click to connect again, and can be disconnected", async ({ page }) => {
@@ -184,6 +189,17 @@ test("an approved application needs a click to connect again, and can be disconn
   await expect(page.getByText("No application is connected.")).toBeVisible();
   expect(await admin`select id from auth.sessions where oauth_client_id = ${clientId}`).toEqual([]);
   expect((await refresh(clientId, tokens.refresh_token)).status).toBe(400);
+});
+
+test("an application can be disconnected beside any vacancy", async ({ page }) => {
+  const [vacancy] = await addVacancies(admin, user, 1);
+  await openRequest(page, (await startConnection(clientId)).requestId);
+  await page.getByRole("button", { name: "Approve" }).click();
+  await returned(page);
+
+  await page.goto(`/vacancies/${vacancy}`);
+  await page.getByRole("button", { name: "Disconnect Test application" }).click();
+  await expect(page.getByText("No application is connected.")).toBeVisible();
 });
 
 test.describe("without JavaScript", () => {
