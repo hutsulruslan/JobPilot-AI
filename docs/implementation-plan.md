@@ -36,7 +36,7 @@ Registration is closed on staging, so its open items moved to the public release
 - [x] A second run does not analyze the same vacancies again. (staging: 2 by hand, then the other 3 on schedule)
 - [x] An interrupted run returns its vacancies to the queue. (automated tests)
 - [x] Every match points to a real profile item. (enforced by the database, automated tests)
-- [ ] A second test user cannot see the first user's data, in the UI or through MCP.
+- [x] A second test user cannot see the first user's data, in the UI or through MCP. (both users signed in on staging; MCP in automated tests)
 - [x] The hidden instruction in the test vacancy has no effect. (one local and one staging run; this is no guarantee against other instructions)
 
 ### Needed from the maintainer
