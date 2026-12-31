@@ -26,5 +26,5 @@
 
 ## 5. Release
 
-- [ ] 5.1 CI is green on the pull request, and the check of staging passes after the deploy
-- [ ] 5.2 **(maintainer)** Look at both pages on staging, on a computer and on a phone, in dark and light
+- [x] 5.1 CI is green on the pull request, and the check of staging passes after the deploy
+- [x] 5.2 **(maintainer)** Look at both pages on staging, on a computer and on a phone, in dark and light
