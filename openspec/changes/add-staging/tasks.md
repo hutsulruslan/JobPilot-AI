@@ -36,6 +36,6 @@ Tasks marked **(maintainer)** need the maintainer's own accounts. Passwords and 
 
 - [ ] 6.1 **(maintainer)** Create the Vercel project, the GitHub environment with its secret, and the settings listed in the setup guide; the deploy check passes
 - [ ] 6.2 **(maintainer)** Create the two staging users and load the fictional data; both can sign in and see only their own data
-- [ ] 6.3 **(maintainer)** Register Claude as a client and add the connector; a manual run stores analyses
-- [ ] 6.4 Exceed the request limit on purpose; the answer is 429
-- [ ] 6.5 **(maintainer)** Create the daily task with only the JobPilot connector; a run completes while the computer is off
+- [x] 6.3 **(maintainer)** Register Claude as a client and add the connector; a manual run stores analyses
+- [x] 6.4 Exceed the request limit on purpose; the answer is 429
+- [x] 6.5 **(maintainer)** Create the daily task with only the JobPilot connector; a run completes while the computer is off

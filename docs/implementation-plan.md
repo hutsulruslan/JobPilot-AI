@@ -1,8 +1,8 @@
 # Implementation plan
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
-**Status:** milestone 1, steps 1 and 2 are done, and direct database writes are closed. Step 3 is in progress: the code is ready, the hosted services are being set up by [this guide](staging-setup.md). See `openspec/changes/add-staging/`.
+**Status:** milestone 1, steps 1 and 2 are done, and direct database writes are closed. Step 3 works: staging runs ([setup guide](staging-setup.md)), Claude is connected through OAuth, and the first scheduled run completed on 2026-12-31 while the maintainer's computer was asleep. Next is step 4.
 
 ## Milestone 1: prototype
 
@@ -16,7 +16,7 @@ Last updated: 2026-12-30
 | 4. Results page | One plain page: vacancies, analysis, run state | Delivering agent output to a user |
 | 5. Manual run | Five test vacancies analyzed, including one clear mismatch and one with a hidden instruction | Agent behavior, validation, injection |
 
-Step 3 carries the most risk, so it comes as soon as there are tools to connect: OAuth and scheduling have only been checked in documentation. If scheduling fails, manual runs remain and the plan is reviewed before milestone 2.
+Step 3 carries the most risk, so it comes as soon as there are tools to connect: OAuth and scheduling had only been checked in documentation. Both work.
 
 ### Before step 3 goes public
 
@@ -24,20 +24,20 @@ Registration is closed on staging, so its open items moved to the public release
 
 - [x] The sign-in form shows its own messages, not the raw ones from Supabase.
 - [x] Registration is limited: it is closed, and the maintainer creates the accounts.
-- [ ] Requests to `/api/mcp` and to sign-in are rate limited.
+- [x] Requests to `/api/mcp` and to sign-in are rate limited. Tried: 60 of 80 requests passed, 20 got 429.
 - [x] Security headers are set: a content security policy and no embedding in other sites.
 - [x] The hosted Supabase accepts the `analysis_writer` role.
 - [x] CI applies new migrations to a database that already holds data.
-- [ ] CI checks staging after each deploy. The check is written and waits for the hosted environment.
+- [ ] CI checks staging after each deploy. The check passes when started by hand; it has not run after a deploy yet.
 
 ### Acceptance criteria
 
-- [ ] A scheduled run completes while the maintainer's computer is off.
-- [ ] A second run does not analyze the same vacancies again.
-- [ ] An interrupted run returns its vacancies to the queue.
-- [ ] Every match points to a real profile item.
+- [x] A scheduled run completes while the maintainer's computer is off. (2026-12-31, asleep: 3 vacancies in 23 seconds)
+- [x] A second run does not analyze the same vacancies again. (staging: 2 by hand, then the other 3 on schedule)
+- [x] An interrupted run returns its vacancies to the queue. (automated tests)
+- [x] Every match points to a real profile item. (enforced by the database, automated tests)
 - [ ] A second test user cannot see the first user's data, in the UI or through MCP.
-- [ ] The hidden instruction in the test vacancy has no effect.
+- [x] The hidden instruction in the test vacancy has no effect. (one local and one staging run; this is no guarantee against other instructions)
 
 ### Needed from the maintainer
 
@@ -51,7 +51,7 @@ Registration is closed on staging, so its open items moved to the public release
 Order may change after the prototype.
 
 2. **Profile and vacancies:** profile editing, CV import with confirmation, manual vacancy import, Djinni RSS after its terms are confirmed, daily collection and a `Refresh jobs` button.
-3. **Usable product:** design system, app shell, filtering, and a `Connect your AI` guide that shows live connection status.
+3. **Usable product:** design system, app shell, filtering, and a `Connect your AI` guide. It leads the user through adding the connector, always allowing its tools and creating the daily task, because JobPilot cannot do these in the user's Claude account. It shows what JobPilot itself knows: whether Claude is connected and when it last ran.
 4. **CV tailoring:** suggestions with accept and reject, ready-to-copy text, Canva copy, PDF from a JobPilot template.
 5. **Applications:** statuses, notes and linked CV versions, with manual submission.
 6. **Public release:** production environment, `main` as the default branch on GitHub again (it is `staging` for now, because CodeQL and Dependabot follow the default branch and `main` has no code yet), export and deletion, activity log, self-hosting guide, production checks.
@@ -59,6 +59,8 @@ Order may change after the prototype.
    Before registration opens:
    - sign-in and account creation are separate modes, and account creation uses `autoComplete="new-password"`, so that password managers offer a new password;
    - account creation responds the same way for new and already registered emails, so that nobody can find out who uses JobPilot. Test this against the hosted Auth service: turning on email confirmation alone does not prove it;
+   - users connect Claude without copying a client ID: check client ID metadata documents in Supabase, or a listing in Claude's connector directory;
+   - one visitor cannot block sign-in for everyone: Supabase counts all attempts together, because sign-in runs on our server;
    - accounts need a confirmed email, sent through an own mail service, and registration has bot protection.
 
 ## Coding-agent skills

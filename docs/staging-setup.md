@@ -2,21 +2,21 @@
 
 One-time setup of the hosted staging environment, by the maintainer. Enter all passwords and secrets yourself, directly in the named service. They never belong in chat, in an issue or in this repository.
 
-Checked against documentation on 2026-12-30. Nothing here has been tried on the hosted services yet. Steps marked **(unverified)** could not be confirmed in documentation, mostly exact labels: if the screen differs, look for the described setting.
+Carried out on 2026-12-30 and corrected afterwards. The one step marked **(unverified)** was not confirmed on the screen. Labels change: if the screen differs, look for the described setting.
 
 Staging holds fictional data only.
 
 ## 1. Supabase
 
-1. Create a project in the region Frankfurt (`eu-central-1`), the same region as the app. Keep the database password in a password manager.
+1. Create a project in the region Frankfurt (`eu-central-1`), the same region as the app. Turn off **Grant API access to new tables automatically**, because the migrations grant access themselves. Keep the database password in a password manager; letters and digits only avoid trouble in the connection string.
 2. Apply the migrations. Task 1.3 of the change `add-staging` does this once by hand; later GitHub does it (section 3).
 3. **Authentication → Sign In / Providers:**
    - turn off **Allow new users to sign up**, **Allow anonymous sign-ins** and **Allow manual linking**;
-   - email provider: set the minimum password length to 12 or more and require letters, digits and symbols;
+   - email provider: set **Minimum password length** to 12 or more, choose **Lowercase, uppercase letters, digits and symbols**, and turn off **Enable magic links and email OTP**;
    - turn on **Require current password when changing password**. It protects a browser session that someone else gets hold of. **(unverified: exact label)**
    - leave all other providers off.
-4. **Authentication → OAuth Server:** turn it on, set the authorization path to `/oauth/consent`, and keep dynamic client registration off.
-5. **JWT signing keys** (project settings): the key in use must be asymmetric, for example ES256. New projects should have this already. If a legacy JWT secret is in use, choose **Migrate JWT secret**, then **Rotate keys**.
+4. **Authentication → OAuth Server:** turn it on, set the authorization path to `/oauth/consent`, and keep **Allow Dynamic OAuth Apps** off.
+5. **JWT signing keys** (project settings): the current key must be asymmetric. New projects have **ECC (P-256)**, which is ES256, and list the old HS256 key as previously used. If a legacy JWT secret is in use, choose **Migrate JWT secret**, then **Rotate keys**.
 6. After section 2, open **Authentication → URL Configuration** and set the **Site URL** to the address of the app, for example `https://jobpilot-staging.vercel.app`, without a path. The approval page is found by joining it with the path from step 4. Leave the list of redirect URLs empty.
 
 ## 2. Vercel
@@ -30,7 +30,7 @@ Staging holds fictional data only.
    | `NEXT_PUBLIC_SUPABASE_URL` | The project URL from Supabase |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The publishable key, `sb_publishable_...`. Never a secret key |
 
-   Also keep system environment variables exposed to the project **(unverified: where this setting is)**. JobPilot takes its public address from `VERCEL_PROJECT_PRODUCTION_URL` and refuses to work without it.
+   System environment variables are exposed to a new project by default. JobPilot takes its public address from `VERCEL_PROJECT_PRODUCTION_URL` and refuses to work without it.
 4. **Deployment Protection:** keep Standard Protection. It protects the address of each single deployment and leaves the main address public, which Claude needs.
 5. Deploy `staging`. `vercel.json` limits automatic deployments to this branch and places the functions in Frankfurt. Push any other branch and check that no deployment appears.
 6. **Firewall → Configure → New Rule**, the one rate limiting rule that Hobby allows:
@@ -66,7 +66,7 @@ Create the environment before switching the job on.
 
 ## 4. Users and data
 
-1. **Authentication → Users → Add user:** create `john@example.test` and `jane@example.test`, each confirmed at once, with own strong passwords. **(unverified: whether the hosted service accepts `.test` addresses)** Never use the local password: it is public. Never run `supabase/users.sql` here.
+1. **Authentication → Users → Add user:** create `john@example.test` and `jane@example.test`, each confirmed at once, with own strong passwords. Never use the local password: it is public. Never run `supabase/users.sql` here.
 2. Paste `supabase/data.sql` into the SQL editor and run it once. It stops with an error if a user is missing, and changes nothing when run again.
 3. Sign in as each user. John has 6 vacancies, Jane has 2.
 
@@ -82,14 +82,14 @@ These addresses receive no mail, so a forgotten password can only be replaced fr
    Copy the client ID.
 2. In Claude, open [Connectors](https://claude.ai/customize/connectors) → **Add → Add custom connector**. Enter `https://<address of the app>/api/mcp`, exactly and without a slash at the end. Choose OAuth with **your own OAuth client**, enter the client ID and leave the secret empty.
 3. Choose **Connect** and sign in to JobPilot as John. The approval page must name `Claude`, the host `claude.ai` and John's email. Approve.
-4. Allow all three tools without asking, because nobody answers a question during a scheduled run. **(unverified: how tool permissions apply to scheduled runs)**
+4. In the settings of the connector, set all three tools to always allow, because nobody answers a question during a scheduled run.
 5. In a new conversation, ask Claude to analyze the pending vacancies in JobPilot. Check the counts on the home page.
 
 To disconnect, use the list on JobPilot's home page. To cut off everyone at once, delete the client in Supabase.
 
 ## 6. Daily task
 
-Only after a manual run worked.
+Only after a manual run worked. Claude Code can also create the task with `/schedule`; check afterwards that JobPilot is its only connector.
 
 1. Open [scheduled tasks](https://claude.ai/code/routines) and choose **New task**.
 2. Select **no repository**.
@@ -111,6 +111,7 @@ Only after a manual run worked.
    ```
 
 6. Turn the computer off before the next run. Afterwards the run is recorded in the table `runs` with the trigger `scheduled`.
+7. Pause the task while no vacancies are waiting. An empty run only adds a row to `runs`, but uses some of the subscription limit.
 
 The feature is a research preview and may change.
 
