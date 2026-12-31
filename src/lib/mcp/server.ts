@@ -19,7 +19,11 @@ Rules:
 
 /** Builds the server for one user. Every tool works through that user's own database client. */
 export function createJobPilotServer(database: UserDatabase) {
-  const server = new McpServer({ name: "jobpilot", version: "0.1.0" }, { instructions });
+  const server = new McpServer(
+    { name: "jobpilot", version: "0.1.0" },
+    // The tools never change while a client is connected, so there is nothing to subscribe to.
+    { instructions, capabilities: { tools: { listChanged: false } } },
+  );
 
   server.registerTool(
     "get_profile",
