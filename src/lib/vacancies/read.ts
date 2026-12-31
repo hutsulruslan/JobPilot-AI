@@ -88,6 +88,8 @@ export const readVacancy = cache(async (id: string) => {
 
 /** The confirmed facts by id. An id that is missing here is no longer usable as evidence. */
 export async function readConfirmedFacts() {
+  // shortcut: the API returns at most 1000 rows, far more facts than one person has. Asking for the
+  // cited ids instead could need an address of 8 KB, which servers refuse.
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("profile_items")

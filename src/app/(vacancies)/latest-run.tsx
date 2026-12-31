@@ -18,7 +18,10 @@ export function LatestRun({ run }: { run: Run | null }) {
         <>
           <Result run={run} />
           {state === "stalled" && (
-            <p>Nothing arrived for 30 minutes. The next run takes the open vacancies again. Saved results stay.</p>
+            <p>
+              Nothing arrived for 30 minutes. The next run takes the open vacancies again, except those that already
+              had three tries. Saved results stay.
+            </p>
           )}
           {state === "failed" && (
             <p>This run was interrupted. What it did not save waits for the next run, or failed after three tries.</p>

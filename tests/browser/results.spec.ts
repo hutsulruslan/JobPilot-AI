@@ -199,6 +199,27 @@ test.describe("list beside the vacancy", () => {
     await expect(current(page)).toContainText("Embedded Engineer");
   });
 
+  test("an address with capitals marks its vacancy", async ({ page }) => {
+    const ids = await addEveryState();
+    await signIn(page);
+    await page.goto(`/vacancies/${ids.skip.toUpperCase()}`);
+    await expect(title(page, "Embedded Engineer")).toBeVisible();
+    await expect(current(page)).toContainText("Embedded Engineer");
+  });
+
+  // Not the strict fixture: the browser itself reports the status 404.
+  plainTest("the way home from an unknown address loads the list again", async ({ page }) => {
+    await addVacancy(admin, user, { title: "Older Vacancy" });
+    await addVacancy(admin, user, { title: "Newer Vacancy" });
+    await signIn(page);
+    await page.goto("/vacancies/unknown");
+    // Meanwhile a run saves a result, so another vacancy becomes the first one.
+    await addVacancy(admin, user, { title: "Analyzed Vacancy", analysis: { recommendation: "apply" } });
+    await page.getByRole("link", { name: "Go to the home page" }).click();
+    await expect(title(page, "Analyzed Vacancy")).toBeVisible();
+    await expect(current(page)).toContainText("Analyzed Vacancy");
+  });
+
   test("below 1000 pixels the list and the vacancy are separate", async ({ page }) => {
     await addEveryState();
     await page.setViewportSize({ width: 999, height: 720 });

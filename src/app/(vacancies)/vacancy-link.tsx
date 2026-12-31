@@ -6,8 +6,8 @@ import { useParams } from "next/navigation";
 /** Marks the open vacancy. The shared layout is not told which one it is, so this reads the address. */
 export function VacancyLink({ id, isFirst, children }: { id: string; isFirst: boolean; children: React.ReactNode }) {
   const params = useParams<{ id?: string }>();
-  // The home page shows the first vacancy of the list.
-  const isOpen = params.id ? params.id === id : isFirst;
+  // The home page shows the first vacancy of the list. An address may hold the id in capitals.
+  const isOpen = params.id ? params.id.toLowerCase() === id : isFirst;
 
   return (
     <Link
