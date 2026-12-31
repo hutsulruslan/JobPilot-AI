@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
+import { Geist } from "next/font/google";
 import { connection } from "next/server";
+import { iconUrl } from "@/components/logo";
 import "./globals.css";
 
+// `subsets` only names what to load in advance. The browser loads Cyrillic when a page contains it.
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
+
 export const metadata: Metadata = {
-  title: "JobPilot AI",
+  title: { default: "JobPilot AI", template: "%s, JobPilot AI" },
   description: "Open-source career workspace",
+  icons: { icon: iconUrl },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -12,8 +18,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   await connection();
 
   return (
-    <html lang="en">
-      <body className="mx-auto max-w-xl p-6">{children}</body>
+    <html lang="en" className={geist.variable}>
+      <body>{children}</body>
     </html>
   );
 }

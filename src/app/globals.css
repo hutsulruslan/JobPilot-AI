@@ -1,1 +1,70 @@
 @import "tailwindcss";
+
+/* The tokens of docs/design-system.md. Only those that a page uses. */
+@theme {
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+
+  --color-canvas: light-dark(#fbfbfa, #0f0f10);
+  --color-surface: light-dark(#f1f1ef, #171719);
+  --color-raised: light-dark(#e5e5e2, #212124);
+  --color-quote: light-dark(#ffffff, #050506);
+  --color-line: light-dark(#dcdcd8, #2a2a2e);
+  --color-control: light-dark(#7b7b82, #74747d);
+  --color-ink: light-dark(#17171a, #f4f4f5);
+  --color-muted: light-dark(#56565d, #a5a5ad);
+  --color-apply: light-dark(#0a6540, #55c98f);
+  --color-consider: light-dark(#744800, #e3b655);
+  --color-skip: light-dark(#505057, #b3b3bb);
+  --color-fail: light-dark(#a8231b, #f58f8f);
+
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.15;
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.3;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.5;
+
+  --radius-control: 10px;
+  --radius-card: 14px;
+
+  /* From this width the list stands beside the vacancy. */
+  --breakpoint-wide: 1000px;
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-body text-ink;
+    /* Vacancies hold long addresses, which must not make a phone scroll sideways. */
+    overflow-wrap: anywhere;
+  }
+
+  a {
+    @apply underline underline-offset-3;
+  }
+
+  button,
+  summary {
+    cursor: pointer;
+  }
+
+  :disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* Text that a stranger or a model wrote. Shown as it is, without ligatures that could disguise it. */
+@utility outside-text {
+  font-variant-ligatures: none;
+  white-space: pre-wrap;
+}

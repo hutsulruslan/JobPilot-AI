@@ -49,3 +49,7 @@ An analysis changes the local data. `npm run db:reset` restores it.
 - [Architecture](docs/architecture.md)
 - [Implementation plan](docs/implementation-plan.md)
 - [Staging setup](docs/staging-setup.md)
+
+## License
+
+[MIT](LICENSE)

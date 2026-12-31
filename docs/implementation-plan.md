@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-31
 
-**Status:** milestone 1, steps 1 to 3 are done. Staging runs ([setup guide](staging-setup.md)), Claude is connected through OAuth, and the first scheduled run completed on 2026-12-31 while the maintainer's computer was asleep. Next is step 4.
+**Status:** milestone 1, steps 1 to 3 are done. Staging runs ([setup guide](staging-setup.md)), Claude is connected through OAuth, and the first scheduled run completed on 2026-12-31 while the maintainer's computer was asleep. Step 4 is built; the maintainer still has to look at it on staging.
 
 ## Milestone 1: prototype
 
@@ -13,7 +13,7 @@ Last updated: 2026-12-31
 | 1. Foundation | Next.js app, standard local Supabase in Docker, sign-in, four tables with RLS, fictional seed data | Isolation that also covers agents |
 | 2. Local MCP | Three tools called from Claude Code | How an agent sees and calls tools |
 | 3. Staging | Staging environment on Vercel and Supabase with automatic deploys, connected to Claude through OAuth, daily schedule | Remote access and scheduled activation |
-| 4. Results page | One plain page: vacancies, analysis, run state | Delivering agent output to a user |
+| 4. Results page | The list of vacancies with the run state, beside the analysis of the open one | Delivering agent output to a user |
 | 5. Manual run | Five test vacancies analyzed, including one clear mismatch and one with a hidden instruction | Agent behavior, validation, injection |
 
 Step 3 carries the most risk, so it comes as soon as there are tools to connect: OAuth and scheduling had only been checked in documentation. Both work.
@@ -50,8 +50,8 @@ Registration is closed on staging, so its open items moved to the public release
 
 Order may change after the prototype.
 
-2. **Profile and vacancies:** profile editing, CV import with confirmation, manual vacancy import, Djinni RSS after its terms are confirmed, daily collection and a `Refresh jobs` button.
-3. **Usable product:** design system, app shell, filtering, and a `Connect your AI` guide. It leads the user through adding the connector, always allowing its tools and creating the daily task, because JobPilot cannot do these in the user's Claude account. It shows what JobPilot itself knows: whether Claude is connected and when it last ran.
+2. **Profile and vacancies:** profile editing, CV import with confirmation, manual vacancy import, Djinni RSS after its terms are confirmed, daily collection and a `Refresh jobs` button. Before real vacancies arrive, a vacancy with invisible Unicode characters shows a warning, because they can hide instructions that Claude reads and the user does not see.
+3. **Usable product:** the rest of the [design system](design-system.md), app shell, filtering, and a `Connect your AI` guide. It leads the user through adding the connector, always allowing its tools and creating the daily task, because JobPilot cannot do these in the user's Claude account. It shows what JobPilot itself knows: whether Claude is connected and when it last ran.
 4. **CV tailoring:** suggestions with accept and reject, ready-to-copy text, Canva copy, PDF from a JobPilot template.
 5. **Applications:** statuses, notes and linked CV versions, with manual submission.
 6. **Public release:** production environment, `main` as the default branch on GitHub again (it is `staging` for now, because CodeQL and Dependabot follow the default branch and `main` has no code yet), export and deletion, activity log, self-hosting guide, production checks.
@@ -72,7 +72,7 @@ A skill is added to `.claude/skills/` only after it has been read in full.
 | `supabase`, `supabase-postgres-best-practices` | Migrations, RLS and auth | Added, copied from [supabase/agent-skills](https://github.com/supabase/agent-skills) at `c9be0e9` without changelogs |
 | `ponytail` | Writing the smallest complete change | Added, copied from [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) 5.4.0 at `c018488`. Only the skill: the plugin also runs its own code in every session |
 | `openspec-*` | Proposing, implementing and archiving changes | Added by `openspec init` |
-| `vercel-react-best-practices` | Writing and reviewing React and Next.js code | Before step 4 |
+| `vercel-react-best-practices` | Writing and reviewing React and Next.js code | Postponed to milestone 2: step 4 has almost no client code |
 | `web-design-guidelines` | Reviewing finished UI | With the first designed UI |
 
 ## OpenSpec trial

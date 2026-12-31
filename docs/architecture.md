@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-31. Implemented so far: sign-in, the data model and its isolation, the MCP server, and the connection of Claude through OAuth. Staging is running, and a scheduled run has completed on it.
+Last updated: 2026-12-31. Implemented so far: sign-in, the data model and its isolation, the MCP server, the connection of Claude through OAuth, and the pages that show the results. Staging is running, and a scheduled run has completed on it.
 
 ## Overview
 
@@ -58,6 +58,18 @@ A refusal is a tool error with a code, the reason and one next step, so the mode
 - A claim expires after 30 minutes. The next `get_pending_vacancies` call, not a timer, returns the vacancy to the queue and marks the old run `failed`. When the third claim of a vacancy expires, it becomes `failed`.
 - A late result is accepted as long as no other run has started.
 - There is one current analysis per vacancy, so repeating a call cannot create duplicates. A repeated save changes nothing.
+
+## Results pages
+
+`/` shows the latest run and the list of vacancies, `/vacancies/[id]` one vacancy. Both are Server Components in one route group, `src/app/(vacancies)/`, and share its layout, which holds the list. The browser therefore keeps the list, with its scroll position, while the vacancy beside it changes. The list can be older than the open vacancy until the page is reloaded.
+
+- **Reading** happens in `src/lib/vacancies/read.ts`, with the user's session and under RLS. Every failure is thrown and ends in `src/app/error.tsx`, so it never looks like an empty list. That file stands above the route group, because an error page does not catch errors of the layout beside it.
+- **Two states are derived**, because nothing in the database changes when a claim expires: a running run without a valid claim, and a vacancy whose claim has expired, are shown as stalled.
+- **Evidence is looked up.** An analysis holds only ids. An id without a confirmed profile item is shown as no longer available.
+- **Text from vacancies and from Claude is plain text.** React escapes it, nothing turns it into markup or links, and an address becomes a link only if it is `http` or `https`, with the real host in its text.
+- **A foreign id answers like an unknown one.** RLS hides the row, so the code cannot tell them apart either.
+
+`tests/browser/results.spec.ts` covers all states, two color settings, narrow and wide screens, and the keyboard.
 
 ## Data model (prototype)
 
