@@ -1,0 +1,112 @@
+# Design system
+
+Approved by the maintainer on 2026-12-30. The whole design is described here, but only a part is built: sections and rows marked **planned** have no code yet, and [Order](#order) says when they come. Everything else exists.
+
+Direction: **Thread**. Quiet neutral surfaces; the evidence is the most visible thing on the screen. Each requirement stands together with the confirmed facts that prove it. Planned: a line runs from the requirement to the fact, and a gap is a line that ends.
+
+## Principles
+
+- Color is for status only. Surfaces differ by tone, not by borders.
+- Every status has an icon, a word and a color.
+- Skip is neutral: an honest skip is a good result. Red means failure and nothing else.
+- Never show a score or a percentage of fit. Say "3 requirements supported, 2 gaps".
+- Vacancy text is quoted source content. It has its own surface, border and label, is rendered as text only, and has ligatures off.
+- Show the full original text next to everything Claude considered: beside supported requirements, gaps and open questions when there is room, otherwise below them. JobPilot cannot detect an omission itself: it stores the vacancy as one text, without a list of requirements.
+- Say only what JobPilot knows. It cannot see Claude's "Always allow" setting, so the UI says so.
+
+## Tokens
+
+Defined once in `src/app/globals.css` with `light-dark(light, dark)`. A token is added there with the first page that uses it.
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--color-canvas` | `#fbfbfa` | `#0f0f10` | Page |
+| `--color-sidebar` | `#f3f3f1` | `#0a0a0b` | Navigation, planned |
+| `--color-surface` | `#f1f1ef` | `#171719` | Card |
+| `--color-raised` | `#e5e5e2` | `#212124` | Selected item, secondary button |
+| `--color-quote` | `#ffffff` | `#050506` | Vacancy text, field background |
+| `--color-line` | `#dcdcd8` | `#2a2a2e` | Decorative line |
+| `--color-control` | `#7b7b82` | `#74747d` | Field border, border of a gap |
+| `--color-ink` | `#17171a` | `#f4f4f5` | Text, primary action, focus |
+| `--color-muted` | `#56565d` | `#a5a5ad` | Secondary text |
+| `--color-thread` | `#7b7b82` | `#77777f` | Evidence line, planned |
+| `--color-apply` | `#0a6540` | `#55c98f` | Apply, success |
+| `--color-consider` | `#744800` | `#e3b655` | Consider, attention |
+| `--color-skip` | `#505057` | `#b3b3bb` | Skip, queued |
+| `--color-fail` | `#a8231b` | `#f58f8f` | Failure |
+
+- Type: Geist. `title` 28/1.15, `heading` 18/1.3, `body` 15/1.5, `small` 13/1.5, fields 16. Nothing below 13. Geist comes through `next/font/google`, which serves it from our own address; the browser loads Cyrillic when a page contains it. Planned: Doto 800 at 56 px, only for the numbers on Overview. Both fonts are OFL.
+- Spacing: steps of 4 px. Radius: control 10, card 14. Planned: only dialogs and toasts have a shadow.
+- Icons: Lucide, 14 to 18 px, stroke 1.6.
+
+## Status
+
+| Status | Icon | When | Source |
+| --- | --- | --- | --- |
+| Apply, Consider, Skip | `circle-check`, `circle-help`, `circle-minus` | The vacancy is `done` | `analyses.recommendation` |
+| Queued | `clock` | Waits for a run | `vacancies.status` |
+| Analyzing | `circle-dashed` | Claimed by the current run | `vacancies.status` |
+| Stalled (vacancy) | `triangle-alert` | Its claim has expired and no new run has started | Derived in the UI |
+| Failed (vacancy) | `circle-x` | Third refused save in a run, or third expired claim | `vacancies.status` |
+| Running | `circle-dashed` | The run holds vacancies | `runs.status` |
+| Stalled (run) | `triangle-alert` | The run is `running`, but its claims have expired | Derived in the UI |
+| Completed | `circle-check` | Everything processed. With zero vacancies say "Nothing was waiting" | `runs.status` |
+| Failed (run) | `circle-x` | Interrupted; its vacancies went back to the queue | `runs.status` |
+
+## Vacancies
+
+- One screen for the list and the vacancy. The groups are Apply, Consider, Skip and Not analyzed, newest vacancy first, and the list keeps its place when a vacancy opens. From 1000 px of width the list stands beside the vacancy and the first vacancy is already open; below that they are separate views.
+- The list also holds the latest run above it and the connected applications below it, until the navigation exists.
+- Planned: filters, which stay when a vacancy opens.
+- Planned: a button hides the list into a narrow strip. A mouse that rests on the strip for 120 ms opens the list and pushes the content aside; it closes 300 ms after the mouse leaves, or with Esc. The button keeps it open. The layout changes once and both parts slide with `transform` for 240 ms, so no size is animated. Below 1000 px of width there is no room for both, so the list opens over the page. Keyboard and touch use the button, so hover is never the only way.
+- The full vacancy text is always shown in JobPilot. If it needs more than 12 lines of about 80 characters, it starts with 12 lines and a "Show full text" button. A limit by characters would offer the button for texts that already fit. Keep its line breaks.
+- Planned, with the first such source: if a source delivers only an excerpt, say so next to the text.
+
+## Errors
+
+Say what happened, whether data is safe, and what to do next. No codes.
+
+| What broke | Show it |
+| --- | --- |
+| One field (planned) | Text with an icon under the field, `aria-invalid`, `aria-describedby` |
+| One action | Beside the control; planned: a toast if there is no place |
+| A part of a page | A note in place of that part |
+| The whole page | A page that says so, with "Try again". Planned: the navigation stays |
+
+A limit or an ended session is not a failure and stays neutral. A failed sign-in has one message for every cause.
+
+## Motion (planned)
+
+Nothing moves yet.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--duration-quick` | 140 ms | Hover, selection |
+| `--duration-base` | 240 ms | Page, dialog, toast |
+| `--duration-thread` | 520 ms | Evidence lines, once per opened vacancy |
+
+- Animate `transform` and `opacity`. The evidence lines are the only exception.
+- Never move: text being read, vacancy text, numbers, the Running status, the focus ring, layout.
+- Scrollbars inside the page are 6 px, without a track, and stronger only under the pointer.
+- No loops. Loading placeholders stand still and appear after 300 ms.
+- Setting: System, On, Off. An explicit choice wins over `prefers-reduced-motion`.
+
+## Implementation rules
+
+- No `style` attributes in server-rendered HTML: the content security policy blocks them. Use classes and SVG attributes.
+- The theme follows the device. Planned: theme and motion choices live in a cookie. The root layout sets `data-theme` and `data-motion` on `<html>`; "System" sets nothing.
+- Planned: dialogs use the native `<dialog>`.
+- A component moves to `src/components/` when pages outside one route folder use it. Until then it stays beside its page.
+
+## Order
+
+1. Milestone 1, step 4 (built): tokens, Geist, logo, buttons, states, the list beside the vacancy, evidence as a list, the original text beside the analysis, run progress. The theme follows the system.
+2. Milestone 2: fields, dialog, toast, empty states, profile.
+3. Milestone 3: navigation, Overview, filters, the button that hides the list, evidence lines, Connect your AI, theme and motion settings (needs an OpenSpec change), loading placeholders.
+4. Milestone 6: landing page.
+
+Charts wait until there are about 14 days of history: one series, one neutral tone, axis from zero, a table view.
+
+## Done means
+
+Both themes and motion off reviewed; 360 px without sideways scrolling; text contrast 4.5:1, fields and meaningful lines 3:1; full keyboard use with visible focus; empty, loading, error and long-text states; no content security policy errors in the console.
