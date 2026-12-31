@@ -161,6 +161,38 @@ it("claims five vacancies by default", async () => {
   expect(body.vacancies.map((entry: { vacancy_id: string }) => entry.vacancy_id)).toEqual(queued.slice(0, 5));
 });
 
+it("refuses subscriptions, which would keep a serverless function running", async () => {
+  expect(client.getServerCapabilities()?.tools?.listChanged).not.toBe(true);
+
+  const response = await POST(
+    new Request(endpoint, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${user.token}`,
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2026-07-28",
+        "Mcp-Method": "subscriptions/listen",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "subscriptions/listen",
+        params: {
+          notifications: { toolsListChanged: true },
+          _meta: {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": { name: "tests", version: "1.0.0" },
+            "io.modelcontextprotocol/clientCapabilities": {},
+          },
+        },
+      }),
+    }),
+  );
+  expect(response.headers.get("content-type")).toContain("application/json");
+  expect((await response.json()).error.message).toMatch(/subscription/i);
+});
+
 it("saves a clear mismatch and says so when the call is repeated", async () => {
   const [queued] = await addVacancies(admin, user, 1);
   const { body: claimed } = await call("get_pending_vacancies");

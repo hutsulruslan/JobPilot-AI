@@ -24,6 +24,7 @@ Use OpenSpec for changes to behavior; skip it for small fixes, styling and docum
 - Before a significant change, summarize it and wait for agreement. Afterwards report changed files, checks run, limitations and next steps.
 - Never say something is tested or deployed unless it was verified.
 - Follow the `ponytail` skill when writing code. If a skill and these rules disagree, these rules win: replies still explain what was done and why.
+- Simplify the code, never the approved OpenSpec requirements. Dropping or narrowing one needs the maintainer's approval.
 - Stay inside the current milestone. Do not add abstractions for features that are not planned yet.
 - Commit and push only when asked. Exception: a sub-session commits to its own branch.
 
@@ -65,6 +66,7 @@ Two sessions never edit the same files. All worktrees share one local Supabase, 
 | `scripts/` | Developer scripts |
 | `docs/` | Product, architecture (including what the MCP tools do) and the plan |
 | `openspec/` | Specs and changes only, no general documentation |
+| `.claude/settings.json` | Claude Code hooks for this project. Their scripts are in `scripts/` |
 | `.claude/skills/`, `.agents/skills/` | Skills copied from upstream, unedited. `.agents/` is for agents other than Claude; `openspec update` maintains the OpenSpec skills in both |
 
 The repository root holds only files whose tools require them there, plus `README.md`, `AGENTS.md` (these rules, for every agent) and `CLAUDE.md` (only imports `AGENTS.md`). Before each commit, check that new files follow this table. Create a folder when its first file appears, not in advance.

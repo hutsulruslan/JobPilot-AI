@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-30. Implemented so far: sign-in, the data model and its isolation, the MCP server, and the connection of Claude through OAuth. The hosted staging environment is not set up yet.
+Last updated: 2026-12-31. Implemented so far: sign-in, the data model and its isolation, the MCP server, and the connection of Claude through OAuth. Staging is running, and a scheduled run has completed on it.
 
 ## Overview
 
@@ -98,6 +98,7 @@ It cannot delete anything. Only signed-in users can call the functions, which ta
 - Local clients use a real token of a seeded user. `.mcp.json` runs `scripts/mcp-local-headers.mjs`, which signs in and prints the header, and refuses a Supabase URL that is not local. The endpoint has no development bypass, so there is nothing to switch off when it is deployed.
 - Claude gets its token from the Supabase OAuth 2.1 server, see below.
 - The service role is not used by MCP tools.
+- The endpoint refuses subscriptions. The tools never change while a client is connected, and an open stream would hold a serverless function until it times out.
 
 ### Connecting Claude
 
@@ -161,7 +162,7 @@ Vercel deploys code only, and only from the branch `staging` (`vercel.json`). Gi
 
 After each deploy, `scripts/check-deployment.mjs` checks from outside that the public settings are still right: no registration, the discovery document, the headers. [Staging setup](staging-setup.md) lists all settings.
 
-Database migrations follow the same path: local, staging, then production. A migration that has reached staging is never edited; a new one is added.
+Database migrations follow the same path: local, staging, then production. A migration that has reached staging is never edited; a new one is added. CI refuses such an edit, and a Claude Code hook (`.claude/settings.json`) stops an agent before it makes one.
 
 ## Prompt injection
 

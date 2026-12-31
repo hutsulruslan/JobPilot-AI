@@ -10,7 +10,8 @@ async function handle(request: Request) {
   if (auth instanceof Response) return auth;
 
   // A new server for each request: serverless functions keep no reliable memory.
-  const handler = createMcpHandler(() => createJobPilotServer(connectAsUser(auth.token)));
+  // Without subscriptions: an open stream would hold a serverless function until it times out.
+  const handler = createMcpHandler(() => createJobPilotServer(connectAsUser(auth.token)), { maxSubscriptions: 0 });
   return handler.fetch(request, { authInfo: auth });
 }
 
