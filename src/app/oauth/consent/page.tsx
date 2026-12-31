@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { button } from "@/components/button";
+import { SimplePage } from "@/components/simple-page";
 import { displayName, parseRequestId, parseReturnUrl } from "@/lib/connections/request";
 import { createClient } from "@/lib/supabase/server";
 import { DecisionForm } from "./decision-form";
@@ -31,40 +33,38 @@ export default async function ConsentPage({ searchParams }: PageProps<"/oauth/co
   // after it reaches the application, so wait for a click.
   if ("redirect_url" in request) {
     return (
-      <main className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold">Connect again?</h1>
+      <SimplePage title="Connect again?">
         <p>
           You already approved the application at <strong>{returnUrl.host}</strong> for the account{" "}
           <strong>{session.claims.email}</strong>.
         </p>
         <p>Continue only if you started this connection yourself just now.</p>
-        <div className="flex gap-2">
-          <a href={returnUrl.href} rel="noreferrer" className="border px-4 py-2">
+        <div className="flex flex-wrap gap-2">
+          <a href={returnUrl.href} rel="noreferrer" className={button.primary}>
             Continue to {returnUrl.host}
           </a>
-          <Link href="/" className="border px-4 py-2">
+          <Link href="/" className={button.secondary}>
             Cancel
           </Link>
         </div>
-      </main>
+      </SimplePage>
     );
   }
 
   return (
-    <main className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Connect an application to JobPilot?</h1>
-      <dl className="flex flex-col gap-2 break-words">
-        <dt>Application, as it calls itself</dt>
-        <dd className="font-semibold">
+    <SimplePage title="Connect an application to JobPilot?">
+      <dl className="flex flex-col gap-1 rounded-card bg-surface p-4">
+        <dt className="text-small text-muted">Application, as it calls itself</dt>
+        <dd className="font-medium">
           <bdi>{displayName(request.client.name)}</bdi>
         </dd>
-        <dt>Access is sent to</dt>
-        <dd className="font-semibold">{returnUrl.host}</dd>
-        <dt>Your account</dt>
-        <dd className="font-semibold">{request.user.email}</dd>
+        <dt className="text-small text-muted">Access is sent to</dt>
+        <dd className="font-medium">{returnUrl.host}</dd>
+        <dt className="text-small text-muted">Your account</dt>
+        <dd className="font-medium">{request.user.email}</dd>
       </dl>
       <section>
-        <h2 className="font-semibold">It will be able to</h2>
+        <h2 className="text-heading font-medium">It will be able to</h2>
         <ul className="list-disc pl-6">
           <li>see your email address</li>
           <li>read your whole profile, all vacancies, analyses and runs</li>
@@ -72,7 +72,7 @@ export default async function ConsentPage({ searchParams }: PageProps<"/oauth/co
         </ul>
       </section>
       <section>
-        <h2 className="font-semibold">It will not be able to</h2>
+        <h2 className="text-heading font-medium">It will not be able to</h2>
         <ul className="list-disc pl-6">
           <li>change your profile or delete anything</li>
           <li>change your email or password</li>
@@ -80,16 +80,15 @@ export default async function ConsentPage({ searchParams }: PageProps<"/oauth/co
       </section>
       <p>Approve only if you started this connection yourself. You can disconnect it later on the home page.</p>
       <DecisionForm requestId={requestId} />
-    </main>
+    </SimplePage>
   );
 }
 
 function Problem({ children }: { children: React.ReactNode }) {
   return (
-    <main className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Nothing was connected</h1>
+    <SimplePage title="Nothing was connected">
       <p>{children} Start the connection again from the application.</p>
       <Link href="/">Go to the home page</Link>
-    </main>
+    </SimplePage>
   );
 }
