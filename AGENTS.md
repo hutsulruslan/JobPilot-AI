@@ -60,6 +60,7 @@ Two sessions never edit the same files. All worktrees share one local Supabase, 
 | Path | Holds |
 | --- | --- |
 | `src/app/` | Routes and the UI that belongs to one route |
+| `src/components/` | UI that several routes share |
 | `src/lib/` | Code shared by the UI and the MCP server, one folder per topic |
 | `tests/` | All tests. None next to UI code |
 | `supabase/` | Database config, migrations and fictional seed data |

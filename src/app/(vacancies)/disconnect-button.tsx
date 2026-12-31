@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { button } from "@/components/button";
 import { disconnect } from "@/lib/connections/actions";
 
 export function DisconnectButton({ clientId, name }: { clientId: string; name: string }) {
@@ -9,7 +10,7 @@ export function DisconnectButton({ clientId, name }: { clientId: string; name: s
   return (
     <form action={formAction}>
       <input type="hidden" name="client_id" value={clientId} />
-      <button disabled={pending} aria-label={`Disconnect ${name}`} className="border px-4 py-2">
+      <button disabled={pending} aria-label={`Disconnect ${name}`} className={button.secondary}>
         Disconnect
       </button>
       <p role="status">{state?.message}</p>
