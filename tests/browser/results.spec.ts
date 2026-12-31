@@ -396,8 +396,12 @@ plainTest("foreign, unknown and malformed addresses get the same answer", async 
     const nonce = /'nonce-(\w+)'/.exec(response.headers()["content-security-policy"] ?? "")?.[1] ?? "";
     const body = (await response.text()).replaceAll(nonce, "NONCE").replaceAll(id, "ID").replaceAll(decodeURIComponent(id), "ID");
     expect(body).not.toMatch(/stranger|Secret/);
-    // Next.js sends the parts of a page in the order in which they are ready, so the order may differ.
-    const parts = body.replaceAll(`"])</script><script nonce="NONCE">self.__next_f.push([1,"`, "").split("\\n").sort();
+    // Next.js sends and numbers the parts of a page in the order in which they are ready, so both may differ.
+    const parts = body
+      .replaceAll(`"])</script><script nonce="NONCE">self.__next_f.push([1,"`, "")
+      .split("\\n")
+      .map((part) => part.replace(/^[\da-f]+:/, "").replace(/\$([A-Za-z]?)[\da-f]+(?=\\")/g, "$$$1"))
+      .sort();
     answers.push({ status: response.status(), parts, text: "" });
 
     await page.goto(`/vacancies/${id}`);
