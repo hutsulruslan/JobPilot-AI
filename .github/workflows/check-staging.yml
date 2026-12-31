@@ -1,8 +1,9 @@
 name: Check staging
 
 on:
-  # Vercel reports each deployment to GitHub.
-  deployment_status:
+  # Vercel sends this event to the default branch after each successful deployment.
+  repository_dispatch:
+    types: [vercel.deployment.success]
   workflow_dispatch:
 
 permissions:
@@ -12,11 +13,10 @@ jobs:
   check:
     name: Check the deployed app
     # Skipped until the maintainer sets the variables, see docs/staging-setup.md. Vercel calls its main
-    # deployment "Production" in every project. In this project it is the branch `staging`.
+    # deployment "production" in every project. In this project it is the branch `staging`.
     if: >-
       vars.STAGING_URL != '' && (github.event_name == 'workflow_dispatch' ||
-      (github.event.deployment_status.state == 'success' &&
-      startsWith(github.event.deployment_status.environment, 'Production')))
+      github.event.client_payload.environment == 'production')
     # On the job, not the workflow: a skipped run must not cancel a running check.
     concurrency:
       group: check-staging

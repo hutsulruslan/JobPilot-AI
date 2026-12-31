@@ -57,6 +57,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Otherwise the system may give a port of Supabase to another connection of the runner.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # Real Postgres, Auth and API.
       - run: npx supabase start -x "$UNUSED_SERVICES"
       - name: Database advisors report no warnings
@@ -81,6 +83,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Otherwise the system may give a port of Supabase to another connection of the runner.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - name: Apply new migrations to the database of the base commit
         run: bash scripts/migrate-existing-data.sh "$BASE"
         env:
@@ -103,6 +107,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Otherwise the system may give a port of Supabase to another connection of the runner.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       # Not cached: restoring a cache takes about as long as this download.
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npx supabase start -x "$UNUSED_SERVICES"
