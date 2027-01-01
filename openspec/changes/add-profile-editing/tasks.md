@@ -26,7 +26,7 @@
 
 - [x] 4.1 Check the profile pages with axe, in both color settings, at 360 px and by keyboard; no content security policy errors
 - [x] 4.2 Walk through it locally as John: confirm GraphQL, add and edit a fact, delete one, and see that `get_profile` returns exactly the confirmed facts
-- [ ] 4.3 Lint, types, unit and browser tests pass, and CI is green on the pull request
+- [x] 4.3 Lint, types, unit and browser tests pass, and CI is green on the pull request
 
 ## Workflow follow-up
 

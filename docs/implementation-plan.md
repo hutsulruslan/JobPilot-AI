@@ -2,7 +2,7 @@
 
 Last updated: 2027-01-01
 
-**Status:** milestone 1 is done. Staging runs ([setup guide](staging-setup.md)), Claude is connected through OAuth, and the first scheduled run completed on 2026-12-31 while the maintainer's computer was asleep. The results page is on staging, and the maintainer has looked at it. The five test vacancies got the expected recommendations. Milestone 2 is split into six steps, and its first step, the profile, is being planned.
+**Status:** milestone 1 is done. Staging runs ([setup guide](staging-setup.md)), Claude is connected through OAuth, and the first scheduled run completed on 2026-12-31 while the maintainer's computer was asleep. The results page is on staging, and the maintainer has looked at it. The five test vacancies got the expected recommendations. Milestone 2 now centers on an agent that searches by itself. Its first step, the profile, is on staging; the search and the app shell are proposed.
 
 ## Milestone 1: prototype
 
@@ -61,44 +61,46 @@ The old rule did not repeat the mistakes either, so the runs cannot show that th
 - Free Supabase and Vercel accounts, with room for one Supabase project now and a second one for production later (step 3)
 - A Claude plan that includes cloud scheduled tasks (Pro or higher)
 
-## Milestone 2: profile and vacancies
+## Milestone 2: the agent that searches
 
-**Goal:** replace the prepared test data with the user's own facts and vacancies, and find out whether the analysis is useful with real ones.
+**Goal:** every day the user's Claude finds suitable vacancies and analyzes them, and the user sees the good ones and decides.
 
-Each step is its own OpenSpec change, in this order.
+Changed on 2027-01-01. Before, JobPilot was to collect vacancies itself from an RSS feed. Job platforms now offer MCP servers, so the agent can search, as the maintainer had in mind from the start. This also removes the riskiest part of the old plan, server code that runs without a signed-in user.
+
+Each step is its own OpenSpec change.
 
 | Step | Result | What it teaches, or its main risk |
 | --- | --- | --- |
-| 1. Profile | Add, edit, confirm and delete facts | Facts are the evidence of every analysis, so only the user may change them |
-| 2. CV import | The user's Claude reads a CV and proposes facts; the user confirms them on the site | The agent writes to the profile for the first time, but only unconfirmed facts |
-| 3. Manual vacancies | Paste a vacancy, see a warning about invisible characters, analyze a vacancy again | Any text from outside can get in |
-| 4. Djinni and `Refresh jobs` | New vacancies for a chosen technology, without duplicates | An outside source, and the size of the queue |
-| 5. Daily collection | The same on a schedule | Code that runs without a signed-in user: the highest security risk here |
-| 6. Real data | Production with closed registration, only for the maintainer | Whether the analysis helps in practice |
+| 1. Profile (built) | Add, edit, confirm and delete facts | Facts are the evidence of every analysis, so only the user may change them |
+| 2. Search | The user's criteria, a daily search in Jobicy, new vacancies without duplicates, a warning about invisible characters | One agent with two MCP servers, and text from strangers in its context |
+| 3. App shell | The approved design: menu, profile, evidence lines, motion, theme | No change to data, so it is built at the same time as step 2 |
+| 4. Decisions | Apply, later or no for each vacancy, adding one by hand, analyzing again | Feedback that the next search uses |
+| 5. CV import | Claude proposes facts from a CV, the user confirms them | The agent writes to the profile, but only unconfirmed facts |
+| 6. More sources | Startup Jobs, Djinni if its support agrees, chosen companies | Sources with tools that can act for the user |
+| 7. Real data | Production with closed registration, only for the maintainer | Whether the agent helps in practice |
 
-- **Step 2:** JobPilot makes no AI calls, so the user gives the CV to their own Claude. JobPilot does not store the file.
-- **Step 3:** invisible Unicode characters can hide instructions that Claude reads and the user does not see. Analyzing again is needed because a finished analysis does not follow a changed profile.
-- **Step 4** starts only after the maintainer has asked Djinni's support about this use of the feed. A filter is required: on 2027-01-01 the feed held 100 vacancies from two days without one, and 8 from three weeks for JavaScript. A run takes at most five, the oldest first, so an unfiltered queue would only grow.
-- **Step 5** comes after the button, because the button works with the rights of the signed-in user and proves the collection first.
-- **Step 6** moves production forward from milestone 6, because only production may hold real data. Compare the rule about gaps again here, see [What step 5 showed](#what-step-5-showed).
+- **Steps 2 and 3** run in parallel. Step 2 begins with the database and the tools, and adds its pages after step 3 is merged.
+- **Step 7** moves production forward from milestone 6, because only production may hold real data. Until then the criteria and facts are fictional, and vacancies found for them are deleted after a trial. Compare the rule about gaps again here, see [What step 5 showed](#what-step-5-showed).
+- The sign-in page gets its own mockups after step 3.
 
 ### Acceptance criteria
 
-- [ ] A user can build a profile on the site, without touching the database.
-- [ ] No assistant can confirm, change or delete a fact, also when it skips the MCP tools.
-- [ ] Facts proposed from a CV are not used as evidence before the user confirms them.
+- [ ] On a schedule, with the computer off, Claude finds new vacancies and analyzes them.
+- [ ] The same vacancy is never stored twice, also when two sources have it.
+- [ ] The user can see when Claude searched, also when it found nothing.
+- [ ] No assistant can confirm, change or delete a fact or the criteria, also when it skips the MCP tools.
 - [ ] A vacancy with invisible characters shows a warning.
-- [ ] Collecting twice stores each vacancy once.
-- [ ] Daily collection runs without a signed-in user and cannot read or change anything else.
-- [ ] Real vacancies are analyzed on production, and the maintainer has judged the results.
+- [ ] A vacancy that the user declined does not come back.
+- [ ] Facts proposed from a CV are not used as evidence before the user confirms them.
+- [ ] The maintainer has used it for real vacancies on production and has judged the results.
 
 ## Later milestones
 
 Order may change.
 
-3. **Usable product:** the rest of the [design system](design-system.md), app shell, filtering, and a `Connect your AI` guide. It leads the user through adding the connector, always allowing its tools and creating the daily task, because JobPilot cannot do these in the user's Claude account. It shows what JobPilot itself knows: whether Claude is connected and when it last ran.
+3. **Usable product:** the rest of the [design system](design-system.md): Overview, all runs, filters, and a `Connect your AI` guide. It leads the user through adding the connector, always allowing its tools and creating the daily task, because JobPilot cannot do these in the user's Claude account. It shows what JobPilot itself knows: whether Claude is connected and when it last ran.
 4. **CV tailoring:** suggestions with accept and reject, ready-to-copy text, Canva copy, PDF from a JobPilot template.
-5. **Applications:** statuses, notes and linked CV versions, with manual submission.
+5. **Applications:** what happened after applying, notes and linked CV versions, with manual submission.
 6. **Public release:** open registration on production, `main` as the default branch on GitHub again (it is `staging` for now, because CodeQL and Dependabot follow the default branch and `main` has no code yet), export and deletion, activity log, self-hosting guide, production checks.
 
    Before registration opens:

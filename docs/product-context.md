@@ -4,26 +4,32 @@ Last updated: 2027-01-01
 
 ## What JobPilot AI is
 
-One workspace for a job search: collect vacancies, see how each one fits, decide what to change in the CV, and track applications. It is open source, non-commercial, and built first for its maintainer, with other users able to register.
+An agent that looks for suitable vacancies and analyzes them every day, and one place where the user sees the good ones and decides where to apply. It is open source, non-commercial, and built first for its maintainer, with other users able to register.
 
 It is also a learning project: a practical way to understand how agents are triggered, given tools, limited, and delivered to users.
 
 ## How AI works in the product
 
-JobPilot does not run AI itself. Each user connects their own Claude to JobPilot through MCP. Their Claude reads the profile and new vacancies, analyzes them, and saves the results back. The user sees everything in the JobPilot UI.
+JobPilot does not run AI itself. Each user connects their own Claude to JobPilot and to job sources through MCP. Claude is the agent, JobPilot gives it what it lacks on its own:
 
-- Analysis uses the user's own Claude subscription and its limits.
-- It can run on a schedule set in Claude, or whenever the user starts it.
+- **criteria:** what the user is looking for;
+- **memory:** which vacancies are already known, and what the user decided about them;
+- **proof:** no match is stored without a fact that the user confirmed.
+
+
+- Search and analysis use the user's own Claude subscription and its limits.
+- They can run on a schedule set in Claude, or whenever the user starts it.
 - Without a connected assistant, JobPilot still works for manual tracking.
 
 ## Main workflow
 
 1. The user signs up and fills in a profile, or gives a CV to their Claude and confirms the facts it proposes.
-2. JobPilot collects vacancies on a schedule, on demand, or by manual import.
-3. The user's Claude analyzes the new ones and saves the results.
-4. The user reviews matches, gaps and CV suggestions, and accepts or rejects each suggestion.
-5. If useful, a tailored CV copy is prepared.
-6. The user applies on the job platform and tracks the status in JobPilot.
+2. The user says what they are looking for: roles, work format, place, pay, and what to avoid.
+3. Every day the user's Claude searches the connected sources and adds the few most promising new vacancies to JobPilot.
+4. Claude compares them with the confirmed facts and saves recommendations, matches and gaps.
+5. The user opens JobPilot, sees the good ones first, and decides: apply, later or no. The next search takes this into account.
+6. If useful, a tailored CV copy is prepared from suggestions that the user accepted.
+7. The user applies on the job platform and tracks the status in JobPilot.
 
 ## Decisions
 
@@ -49,8 +55,19 @@ Two outputs, both needed:
 
 ### Vacancy sources
 
-- Manual import always works.
-- Djinni is the first provider, through its public RSS feed, once its support has confirmed that this use is fine.
+- The user's Claude searches, through MCP servers that the job platforms offer themselves. JobPilot does not scrape and has no collector of its own.
+- Jobicy is the first source: its MCP server needs no account, has only reading tools, and its terms allow storing vacancies and analyzing them with AI.
+- A source is added after its terms and its tools have been checked. Sources with tools that act for the user need extra care, see [Architecture](architecture.md#prompt-injection).
+- The user can always add a vacancy by hand.
+
+| Source | Access | State on 2027-01-01 |
+| --- | --- | --- |
+| [Jobicy](https://jobicy.com/jobs-rss-feed) | MCP, 15 reading tools, no key | First |
+| [Startup Jobs](https://startup.jobs/mcp) | MCP, reading tools, no key | Next, its API terms could not be read yet |
+| Djinni | MCP with the user's account, can also apply and write messages | Waits for an answer from their support |
+| [Himalayas](https://himalayas.app/api) | MCP, allows personal agents, but has many tools that change an account | Later |
+| Greenhouse, Lever, Ashby | Open API for each company | Later, to follow chosen companies |
+| [DOU](https://dou.ua/legal/), [LinkedIn](https://www.linkedin.com/legal/user-agreement) | Their terms forbid automated collection | By hand only |
 
 ### Applications
 
@@ -64,9 +81,9 @@ Submission is manual. Assisted or automatic submission may be considered later, 
 
 ## Out of scope for the first version
 
-Automatic applications or outreach, billing, teams and roles, several job platforms at once, desktop apps, and a match score.
+Automatic applications or outreach, billing, teams and roles, desktop apps, and a match score.
 
 ## Open questions
 
-- Does Djinni allow this use of the RSS feed? Its [terms](https://djinni.co/terms-of-use) do not mention the feed or the reuse of vacancies, and `robots.txt` does not block it (checked 2027-01-01). Djinni also has its own MCP server for assistants, which could replace the feed. The maintainer asked their support on 2027-01-01 whether vacancies may be stored in JobPilot.
+- May vacancies from Djinni be stored in JobPilot? Its [terms](https://djinni.co/terms-of-use) do not say. The maintainer asked their support on 2027-01-01.
 - Which other assistants can be supported? Only Claude is targeted for now.

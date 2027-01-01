@@ -86,7 +86,7 @@ These addresses receive no mail, so a forgotten password can only be replaced fr
 4. In the settings of the connector, set all three tools to always allow, because nobody answers a question during a scheduled run.
 5. In a new conversation, ask Claude to analyze the pending vacancies in JobPilot. Check the counts on the home page.
 
-To disconnect, use the list on JobPilot's home page. To cut off everyone at once, delete the client in Supabase.
+To disconnect, use the list on JobPilot's Connections page. To cut off everyone at once, delete the client in Supabase.
 
 ## 6. Daily task
 
@@ -122,7 +122,7 @@ The feature is a research preview and may change.
 | --- | --- |
 | The project is paused after a week without activity | Resume it in the Supabase dashboard |
 | A migration fails on staging | Nothing after it is applied. CI refuses changes to existing migrations, so set the repository variable `FAILED_MIGRATION` to its file name, fix the file in a pull request, and delete the variable after it was applied. First check in Supabase, **Database → Migrations**, that it is really missing there |
-| The connection should stop | Disconnect it on the home page. Access that is already open ends within one hour |
+| The connection should stop | Disconnect it on the Connections page. Access that is already open ends within one hour |
 | Everything should stop | Delete the client in Supabase, then pause the project |
 
 Sources: [Supabase OAuth server](https://supabase.com/docs/guides/auth/oauth-server/getting-started), [signing keys](https://supabase.com/docs/guides/auth/signing-keys), [connection strings](https://supabase.com/docs/guides/database/connecting-to-postgres), [Vercel Git settings](https://vercel.com/docs/project-configuration/git-configuration), [rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting), [deployment protection](https://vercel.com/docs/deployment-protection), [GitHub environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments), [Claude connector sign-in](https://claude.com/docs/connectors/building/authentication), [custom connectors](https://claude.com/docs/connectors/custom/add-unlisted), [scheduled tasks](https://code.claude.com/docs/en/routines).

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
-import { connection } from "next/server";
 import { iconUrl } from "@/components/logo";
+import { readAppearance } from "@/lib/appearance/read";
 import "./globals.css";
 
 // `subsets` only names what to load in advance. The browser loads Cyrillic when a page contains it.
@@ -14,11 +14,11 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Every page needs the nonce of its own request, so none can be built in advance.
-  await connection();
+  // Reading cookies also keeps every page from being built in advance: each needs the nonce of its own request.
+  const { theme, motion } = await readAppearance();
 
   return (
-    <html lang="en" className={geist.variable}>
+    <html lang="en" className={geist.variable} data-theme={theme} data-motion={motion}>
       <body>{children}</body>
     </html>
   );

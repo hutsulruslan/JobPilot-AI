@@ -25,7 +25,7 @@ Trigger (Claude schedule, or the user asks Claude)
   → the UI shows results and run state
 ```
 
-Collection is separate because it needs no AI: ordinary code fetches vacancies, removes duplicates and stores them.
+Planned: a search before the analysis, in a task of its own. Claude reads the user's criteria from JobPilot, searches the MCP servers of job platforms and adds what fits, see `openspec/changes/add-vacancy-search`. JobPilot has no collector of its own.
 
 ## MCP tools (prototype)
 
@@ -61,15 +61,22 @@ A refusal is a tool error with a code, the reason and one next step, so the mode
 
 ## Results pages
 
-`/` shows the latest run and the list of vacancies, `/vacancies/[id]` one vacancy. Both are Server Components in one route group, `src/app/(vacancies)/`, and share its layout, which holds the list. The browser therefore keeps the list, with its scroll position, while the vacancy beside it changes. The list can be older than the open vacancy until the page is reloaded.
+All pages for signed-in users are in one route group, `src/app/(app)/`. Its layout checks the session once and holds the menu, and its `not-found.tsx` and `error.tsx` keep the menu. The check is only a friendly redirect: RLS protects the data, and every Server Action uses the user's own session. An address without a page is caught by `[...missing]`, so its answer has the menu too.
 
-- **Reading** happens in `src/lib/vacancies/read.ts`, with the user's session and under RLS. Every failure is thrown and ends in `src/app/error.tsx`, so it never looks like an empty list. That file stands above the route group, because an error page does not catch errors of the layout beside it.
+`/` shows the latest run and the list of vacancies, `/vacancies/[id]` one vacancy. Both are Server Components in an inner group, `(vacancies)/`, and share its layout, which holds the list. The browser therefore keeps the list, with its scroll position, while the vacancy beside it changes. The list can be older than the open vacancy until the page is reloaded.
+
+- **Reading** happens in `src/lib/vacancies/read.ts`, with the user's session and under RLS. Every failure is thrown and ends in `src/app/(app)/error.tsx`, so it never looks like an empty list. That file stands above the inner group, because an error page does not catch errors of the layout beside it. `src/app/error.tsx` remains for failures of the shared layout itself.
 - **Two states are derived**, because nothing in the database changes when a claim expires: a running run without a valid claim, and a vacancy whose claim has expired, are shown as stalled.
 - **Evidence is looked up.** An analysis holds only ids. An id without a confirmed profile item is shown as no longer available.
+- **Evidence lines are measured in the browser.** The server sends the boxes as HTML with the facts also listed inside each match. `evidence.tsx` measures the boxes, writes the lines as SVG attributes, and repeats this when a `ResizeObserver` reports a change.
 - **Text from vacancies and from Claude is plain text.** React escapes it, nothing turns it into markup or links, and an address becomes a link only if it is `http` or `https`, with the real host in its text.
 - **A foreign id answers like an unknown one.** RLS hides the row, so the code cannot tell them apart either.
 
-`tests/browser/results.spec.ts` covers all states, two color settings, narrow and wide screens, and the keyboard.
+`/connections` reads the connected applications from Supabase Auth and the time of the latest run from the database. It says when the list could not be loaded instead of showing no connection.
+
+`/settings` stores theme and motion in two cookies through a Server Action. The root layout reads them on each request and sets `data-theme` and `data-motion` on `<html>`, so the first paint is already right. A cookie can hold any text, so only the known words get through; anything else counts as the setting of the device. The cookies hold nothing about the user.
+
+`tests/browser/results.spec.ts` covers all states, two color settings, narrow and wide screens, and the keyboard. Beside it, `app-shell.spec.ts` covers the menu and connections, `appearance.spec.ts` theme and motion, `evidence.spec.ts` the lines, and `accessibility.spec.ts` checks every page with axe.
 
 ## Data model (prototype)
 
@@ -162,7 +169,7 @@ Plain Postgres is not enough: sign-in, `auth.uid()` and the roles behind RLS com
 
 ### Staging
 
-Staging is a separate Vercel project, not a preview deployment. On Hobby, custom environments are not available, previews are protected by a Vercel login by default, and cron runs only on production deployments. Claude needs a stable public address, and collection needs cron.
+Staging is a separate Vercel project, not a preview deployment. On Hobby, custom environments are not available, previews are protected by a Vercel login by default, and cron runs only on production deployments. Claude needs a stable public address.
 
 Each environment has its own database, auth settings, secrets and Claude connector. Real data is never copied to staging. The local users have a public password, so they exist only in `supabase/users.sql`; staging loads `supabase/data.sql` for two users that the maintainer creates.
 
