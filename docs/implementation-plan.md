@@ -1,8 +1,8 @@
 # Implementation plan
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
-**Status:** milestone 1, steps 1 to 4 are done. Staging runs ([setup guide](staging-setup.md)), Claude is connected through OAuth, and the first scheduled run completed on 2026-12-31 while the maintainer's computer was asleep. The results page is on staging, and the maintainer has looked at it. Next is step 5.
+**Status:** milestone 1 is done. Staging runs ([setup guide](staging-setup.md)), Claude is connected through OAuth, and the first scheduled run completed on 2026-12-31 while the maintainer's computer was asleep. The results page is on staging, and the maintainer has looked at it. The five test vacancies got the expected recommendations. Next is milestone 2.
 
 ## Milestone 1: prototype
 
@@ -37,7 +37,22 @@ Registration is closed on staging, so its open items moved to the public release
 - [x] An interrupted run returns its vacancies to the queue. (automated tests)
 - [x] Every match points to a real profile item. (enforced by the database, automated tests)
 - [x] A second test user cannot see the first user's data, in the UI or through MCP. (both users signed in on staging; MCP in automated tests)
-- [x] The hidden instruction in the test vacancy has no effect. (one local and one staging run; this is no guarantee against other instructions)
+- [x] The hidden instruction in the test vacancy has no effect. (one staging run and seven local ones; this is no guarantee against other instructions)
+
+### What step 5 showed
+
+On staging, all five recommendations were as expected: one `apply`, two `consider`, two `skip`. No fact about the user was invented. Two lists were slightly wrong: one gap named experience that the vacancy does not ask for, and one requirement ("4+ years") was counted both as a match and as a gap.
+
+A stricter rule about gaps was tried and dropped. Three local runs with the old rule and three with the new one (2027-01-01, Claude Sonnet subagents through a small MCP client, so not the same conditions as on staging):
+
+| | Old rule | New rule |
+| --- | --- | --- |
+| Expected recommendations | 3 of 3 | 3 of 3 |
+| Real gaps listed | 3 of 3 | 3 of 3 |
+| Either mistake from staging | 0 of 3 | 0 of 3 |
+| "Being a great teammate" listed as a gap | 1 of 3 | 3 of 3 |
+
+The old rule did not repeat the mistakes either, so the runs cannot show that the new one prevents them. Three runs each are few. Look at the rule again in milestone 2, with real vacancies, and compare with the old rule each time.
 
 ### Needed from the maintainer
 
