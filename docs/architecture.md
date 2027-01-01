@@ -14,10 +14,21 @@ User's Claude ─► JobPilot MCP ─┘
 
 The direction matters: Claude calls JobPilot. JobPilot never calls Claude, so it holds no AI credentials.
 
-## Analysis run
+## Search and analysis
+
+Two separate runs, each started by a schedule or by the user asking Claude. The search fills the queue, the analysis empties it:
 
 ```text
-Trigger (Claude schedule, or the user asks Claude)
+Search (connectors: JobPilot and a job source)
+  → start_search            records a search, returns the criteria and the known vacancies
+  → the source's own tools  Claude searches, leaves out what is known or unsuitable, reads the full texts
+  → add_vacancy             once per new vacancy, at most 5; it waits in the queue
+```
+
+The agent searches, JobPilot remembers. JobPilot has no collector and never opens the address of a vacancy, so nobody can make it call an internal server. The runs are separate because the search meets many texts from strangers and another server, and the analysis reads the profile; see [Prompt injection](#prompt-injection).
+
+```text
+Analysis (connector: JobPilot only)
   → get_profile             returns confirmed facts with ids; nothing confirmed ends the run here
   → get_pending_vacancies   creates a run, claims a small batch
   → Claude compares them
@@ -25,17 +36,27 @@ Trigger (Claude schedule, or the user asks Claude)
   → the UI shows results and run state
 ```
 
-Planned: a search before the analysis, in a task of its own. Claude reads the user's criteria from JobPilot, searches the MCP servers of job platforms and adds what fits, see `openspec/changes/add-vacancy-search`. JobPilot has no collector of its own.
-
 ## MCP tools (prototype)
 
 | Tool | Input | Effect |
 | --- | --- | --- |
+| `start_search` | `trigger` (`manual` or `scheduled`, default `manual`) | Records a search, returns the criteria and the vacancies of the last 30 days, at most 200 |
+| `add_vacancy` | `search_id`, `title`, `company`, `description`, `url` | Stores one new vacancy as queued, unless it is known |
 | `get_profile` | none | Returns the user's confirmed profile items |
 | `get_pending_vacancies` | `limit` (1 to 5, default 5), `trigger` (`manual` or `scheduled`, default `manual`) | Creates a run, claims the oldest queued vacancies, returns them with `run_id` |
 | `save_analysis` | `run_id`, `vacancy_id`, `recommendation`, `matches`, `gaps`, `uncertainties` | Validates and stores one result, marks the vacancy done |
 
-The set is narrow on purpose. No tool deletes data, changes the profile, or contacts anyone. The server also sends instructions that explain the order of the calls, so a client needs no other guidance.
+The set is narrow on purpose. No tool deletes data, changes the profile or the criteria, or contacts anyone. The server also sends instructions that explain the order of the calls for both runs, so a client needs no other guidance.
+
+`add_vacancy` stores nothing when:
+
+- a text is missing or too long (title and company 200 characters, full text 30,000);
+- the address is not `https`, contains a user name or password, or names no public host, such as an IP address;
+- the search is unknown, belongs to someone else or started more than two hours ago;
+- the search already added 5 vacancies;
+- the vacancy is known: the same address, or the same title and company within 60 days. This is a normal answer and not an error, so repeating a call is harmless.
+
+The source of a vacancy is the host of its address, not a name that Claude chooses. Addresses are compared without scheme, fragment, tracking parameters and a slash at the end; `vacancy_address_key` lists the parameters. A user can start 5 searches within 24 hours. Without criteria a search does not start.
 
 `save_analysis` rejects a result when:
 
@@ -43,7 +64,7 @@ The set is narrow on purpose. No tool deletes data, changes the profile, or cont
 - the vacancy is not currently claimed by that run;
 - a match cites no profile item, or one that does not exist, is unconfirmed or belongs to someone else.
 
-The database checks the same shape and evidence rules again, so a call that skips the MCP server cannot store an invalid analysis either. For a wrong shape it gets a plain error that is not counted as a refusal.
+The database checks the same rules for vacancies, analyses and evidence again, so a call that skips the MCP server cannot store anything invalid either. For a wrong shape it gets a plain error that is not counted as a refusal.
 
 A user can start 20 runs within 24 hours; only calls that arrive at the same moment can exceed this. Every run counts, also one that found an empty queue. After that `get_pending_vacancies` starts nothing and returns the refusal `run_limit_reached` with the time of the next possible run and the instruction to stop. A run that already holds vacancies can still save them.
 
@@ -76,36 +97,42 @@ A refusal is a tool error with a code, the reason and one next step, so the mode
 | Table | Holds |
 | --- | --- |
 | `profile_items` | One fact per row: experience, project, skill, education, language; its period in whole months, and when the user confirmed it. Unconfirmed facts are not evidence |
-| `vacancies` | Title, company, description, source, URL, status, claim and its expiry, attempts, refused saves |
+| `search_criteria` | One row per user: roles, work formats, place, pay, what to avoid |
+| `searches` | Trigger, start time, how many vacancies were added |
+| `vacancies` | Title, company, description, source, URL and its key for comparison, the search that added it, status, claim and its expiry, attempts, refused saves |
 | `analyses` | Matches with evidence, gaps, uncertainties, recommendation |
 | `runs` | Trigger, start and finish time, state, counts |
 
-All four have an owner and RLS. Claude reports the trigger type itself, so treat it as informational.
+All six have an owner and RLS. Claude reports the trigger type itself, so treat it as informational.
 
 Saving a fact confirms it. `confirmed_at` moves only when the content changed or the fact was unconfirmed, so a value later than the start of a run means that the fact was edited since. The page of a vacancy compares the two and says so beside the evidence; the old text is not kept.
 
 Isolation has three parts:
 
-- **Grants** decide whether a role can use a table. Signed-in users can read all four tables and write to none. Signed-out visitors have no access.
+- **Grants** decide whether a role can use a table. Signed-in users can read all six tables and write to none. Signed-out visitors have no access.
 - **RLS policies** decide which rows are visible and writable.
 - **Foreign keys include the owner**, for example `(vacancy_id, user_id)`. Foreign key checks ignore RLS, so without this an analysis could point to another user's vacancy.
 
-Everything in a browser is public, including the publishable key and the user's own token, so users can always call the database API directly. The only way to write is therefore through five Postgres functions that enforce the rules themselves: `claim_vacancies`, `save_analysis` and `refuse_analysis` for analyses, `save_profile_item` and `delete_profile_item` for facts. Each succeeds or fails as a whole.
+Everything in a browser is public, including the publishable key and the user's own token, so users can always call the database API directly. The only way to write is therefore through eight Postgres functions that enforce the rules themselves: `claim_vacancies`, `save_analysis` and `refuse_analysis` for analyses, `start_search` and `add_vacancy` for the search, `save_profile_item` and `delete_profile_item` for facts, and `save_search_criteria`. Each succeeds or fails as a whole.
 
-The functions are `security definer` and belong to two roles, `analysis_writer` and `profile_writer`. Neither can log in or bypass RLS, so a forgotten filter cannot reach another user's rows. The usual owner, `postgres`, does bypass RLS and must never own such a function. Both roles read what the user can read and may write:
+The functions are `security definer` and belong to three roles, `analysis_writer`, `vacancy_finder` and `profile_writer`. None can log in or bypass RLS, so a forgotten filter cannot reach another user's rows. The usual owner, `postgres`, does bypass RLS and must never own such a function. All three read what the user can read and may write:
 
-| Table | `analysis_writer` | `profile_writer` |
-| --- | --- | --- |
-| `runs` | Insert a run; update its status, counts of analyzed and failed vacancies, and finish time | Nothing |
-| `vacancies` | Update the status, claim, attempts and refused saves | Nothing |
-| `analyses` | Insert only | Nothing |
-| `profile_items` | Nothing | Insert, update the content and confirmation, delete |
+| Table | `analysis_writer` | `vacancy_finder` | `profile_writer` |
+| --- | --- | --- | --- |
+| `runs` | Insert a run; update its status, counts of analyzed and failed vacancies, and finish time | Nothing | Nothing |
+| `vacancies` | Update the status, claim, attempts and refused saves | Insert only | Nothing |
+| `analyses` | Insert only | Nothing | Nothing |
+| `searches` | Nothing | Insert; update the count of added vacancies | Nothing |
+| `search_criteria` | Nothing | Nothing | Insert, update |
+| `profile_items` | Nothing | Nothing | Insert, update the content and confirmation, delete |
 
-There are two roles so that a mistake in the code that handles text influenced by vacancies cannot change the evidence it is checked against. Nothing but facts can be deleted. Only signed-in users can call the functions, which take the user from the token, never from an argument.
+There are several roles so that a mistake in the code that handles text influenced by vacancies cannot change the evidence it is checked against, or what the user is looking for. Nothing but facts can be deleted. Only signed-in users can call the functions, which take the user from the token, never from an argument.
 
-**Connected applications cannot change facts.** Claude's token can call the database past the MCP tools, so the absence of a tool is not enough. Supabase Auth adds the claim `client_id` to every token of an application, also a renewed one, and never to a website session. Both profile functions refuse a token with this claim, and the write policies of `profile_writer` refuse it again. The policy for reading shows such a token confirmed facts only.
+`add_vacancy` handles one call at a time for each user, with an advisory lock. Otherwise two calls at the same moment could both find nothing known and both store the vacancy. The key of the address also has a unique index.
 
-`tests/rls.test.ts` checks reading and refused writes through the public API, as two different users. `tests/writer-role.test.ts` checks the limits of both roles and of every `security definer` function, `tests/analysis-run.test.ts` and `tests/profile.test.ts` cover the functions, also when called directly with invalid data or with the token of an application, and `tests/mcp.test.ts` calls the tools through a real MCP client.
+**Connected applications cannot change facts or criteria.** Claude's token can call the database past the MCP tools, so the absence of a tool is not enough. Supabase Auth adds the claim `client_id` to every token of an application, also a renewed one, and never to a website session. The functions for facts and criteria refuse a token with this claim, and the write policies of `profile_writer` refuse it again. The policy for reading shows such a token confirmed facts only.
+
+`tests/rls.test.ts` checks reading and refused writes through the public API, as two different users. `tests/writer-role.test.ts` checks the limits of all three roles and of every `security definer` function, `tests/analysis-run.test.ts`, `tests/vacancy-search.test.ts` and `tests/profile.test.ts` cover the functions, also when called directly with invalid data or with the token of an application, and `tests/mcp.test.ts` calls the tools through a real MCP client.
 
 ## Access
 

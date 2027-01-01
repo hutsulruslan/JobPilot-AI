@@ -14,7 +14,7 @@ const instructions = `JobPilot stores the user's career profile, what they are l
 
 One search, when the user asks for new vacancies and you are connected to a job source:
 1. Call start_search once. It returns the criteria and the known vacancies.
-2. Search the job source for the roles in the criteria. Leave out known vacancies and those that clearly break the criteria: wrong role, a place the user cannot work from, or something to avoid. Unknown pay is no reason to leave one out.
+2. Search the job source for the roles in the criteria. Use its filters, above all for the place: that leaves out most unsuitable results before you read them. Then leave out known vacancies and those that clearly break the criteria: wrong role, a place the user cannot work from, or something to avoid. Unknown pay is no reason to leave one out.
 3. Choose at most 5, the most promising first. Fewer is fine, and none is a good result.
 4. For each one, read the full text at the source and call add_vacancy once.
 5. Tell the user what you added and what you left out and why, then stop.

@@ -116,8 +116,9 @@ The user needs criteria first. John and Jane have some from `supabase/data.sql`.
 Do one JobPilot search for new vacancies, using only the JobPilot and Jobicy connectors.
 
 1. Call start_search once, with trigger "scheduled". If it is refused, follow its next_step.
-2. Search Jobicy with search_jobs for each role in the criteria, newest first. Leave out vacancies
-   that are already known or clearly break the criteria.
+2. Search Jobicy with search_jobs for each role in the criteria, newest first. Use its filter geo
+   for the place where the user can work from. Leave out vacancies that are already known or
+   clearly break the criteria.
 3. Choose at most 5, the most promising first. Read each one with get_job. If its full text shows
    that it does not fit, leave it out and take the next one.
 4. Call add_vacancy once for each one, with the complete and unchanged text from get_job.
