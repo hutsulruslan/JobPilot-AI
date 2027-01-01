@@ -5,4 +5,5 @@ const base =
 export const button = {
   primary: `${base} bg-ink text-canvas hover:opacity-90`,
   secondary: `${base} bg-raised hover:bg-line`,
+  danger: `${base} border border-fail text-fail hover:bg-raised`,
 };

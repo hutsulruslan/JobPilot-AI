@@ -1,6 +1,6 @@
 # Product context
 
-Last updated: 2026-12-28
+Last updated: 2027-01-01
 
 ## What JobPilot AI is
 
@@ -18,7 +18,7 @@ JobPilot does not run AI itself. Each user connects their own Claude to JobPilot
 
 ## Main workflow
 
-1. The user signs up and fills in a profile, or imports a CV and confirms the extracted facts.
+1. The user signs up and fills in a profile, or gives a CV to their Claude and confirms the facts it proposes.
 2. JobPilot collects vacancies on a schedule, on demand, or by manual import.
 3. The user's Claude analyzes the new ones and saves the results.
 4. The user reviews matches, gaps and CV suggestions, and accepts or rejects each suggestion.
@@ -50,7 +50,7 @@ Two outputs, both needed:
 ### Vacancy sources
 
 - Manual import always works.
-- Djinni is the first provider, through its public RSS feed, once its terms of use are confirmed.
+- Djinni is the first provider, through its public RSS feed, once its support has confirmed that this use is fine.
 
 ### Applications
 
@@ -68,6 +68,5 @@ Automatic applications or outreach, billing, teams and roles, several job platfo
 
 ## Open questions
 
-- Do Djinni's terms allow this use of the RSS feed? Its terms page has not been found yet.
-- Does scheduled analysis through a custom connector work reliably? The prototype answers this.
+- Does Djinni allow this use of the RSS feed? Its [terms](https://djinni.co/terms-of-use) do not mention the feed or the reuse of vacancies, and `robots.txt` does not block it (checked 2027-01-01). Djinni also has its own MCP server for assistants, which could replace the feed. The maintainer asked their support on 2027-01-01 whether vacancies may be stored in JobPilot.
 - Which other assistants can be supported? Only Claude is targeted for now.

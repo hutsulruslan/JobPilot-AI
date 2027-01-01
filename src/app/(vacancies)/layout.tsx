@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { button } from "@/components/button";
-import { Logo } from "@/components/logo";
-import { signOut } from "@/lib/auth/actions";
+import { Header } from "@/components/header";
 import { createClient } from "@/lib/supabase/server";
 import { readLatestRun, readVacancies } from "@/lib/vacancies/read";
 import { Connections } from "./connections";
@@ -24,13 +23,7 @@ export default async function VacanciesLayout({ children }: LayoutProps<"/">) {
       >
         Skip the list
       </a>
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-canvas px-4 py-2 wide:sticky wide:top-0 wide:z-10 wide:h-16 wide:flex-nowrap">
-        <Logo />
-        <p className="ml-auto min-w-0 text-small text-muted">Signed in as {data.claims.email}</p>
-        <form action={signOut}>
-          <button className={button.secondary}>Sign out</button>
-        </form>
-      </header>
+      <Header section="Vacancies" email={data.claims.email} />
       <main className="wide:grid wide:grid-cols-[21rem_minmax(0,1fr)]">
         {/* On a narrow screen the page of a vacancy replaces the list. */}
         <div className="scrollbar-thin flex flex-col gap-6 px-4 py-5 max-wide:has-[+div_[data-vacancy-page]]:hidden wide:sticky wide:top-16 wide:h-[calc(100dvh-4rem)] wide:overflow-y-auto wide:border-r wide:border-line">

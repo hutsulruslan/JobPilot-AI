@@ -1,4 +1,4 @@
-import { countResults, vacancyState } from "@/lib/vacancies/present";
+import { changedSince, countResults, vacancyState } from "@/lib/vacancies/present";
 import { readConfirmedFacts, type FullVacancy } from "@/lib/vacancies/read";
 import { Badge } from "./badge";
 import { LocalTime } from "./local-time";
@@ -94,6 +94,11 @@ async function AnalysisDetails({ analysis, Heading }: { analysis: Analysis; Head
                       {fact ? (
                         <>
                           <bdi>{fact.title}</bdi> <span className="text-small text-muted">({fact.kind})</span>
+                          {changedSince(analysis.runs, fact) && (
+                            <span className="block text-small text-muted">
+                              This fact has changed since the analysis, so the explanation may not fit it any more.
+                            </span>
+                          )}
                         </>
                       ) : (
                         <span className="text-muted">This evidence is no longer available.</span>

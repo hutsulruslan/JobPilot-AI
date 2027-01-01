@@ -29,6 +29,8 @@
   --radius-control: 10px;
   --radius-card: 14px;
 
+  --shadow-float: 0 16px 48px light-dark(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.6));
+
   /* From this width the list stands beside the vacancy. */
   --breakpoint-wide: 1000px;
 }
