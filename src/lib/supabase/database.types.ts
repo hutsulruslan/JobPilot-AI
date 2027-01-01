@@ -89,14 +89,14 @@ isOneToOne: false
                   ]
                 },"vacancies": {
                   Row: {
-                    "address_key": string | null,"attempts": number,"claim_expires_at": string | null,"claimed_by_run_id": string | null,"company": string,"created_at": string,"description": string,"id": string,"refused_saves": number,"search_id": string | null,"source": string,"status": string,"title": string,"url": string | null,"user_id": string
+                    "address_key": string | null,"attempts": number,"claim_expires_at": string | null,"claimed_by_run_id": string | null,"company": string,"created_at": string,"description": string,"id": string,"location": string | null,"pay": string | null,"refused_saves": number,"search_id": string | null,"source": string,"status": string,"title": string,"url": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_key"?: never,"attempts"?: number,"claim_expires_at"?: string | null,"claimed_by_run_id"?: string | null,"company"?: string,"created_at"?: string,"description": string,"id"?: string,"refused_saves"?: number,"search_id"?: string | null,"source"?: string,"status"?: string,"title": string,"url"?: string | null,"user_id": string
+                    "address_key"?: never,"attempts"?: number,"claim_expires_at"?: string | null,"claimed_by_run_id"?: string | null,"company"?: string,"created_at"?: string,"description": string,"id"?: string,"location"?: string | null,"pay"?: string | null,"refused_saves"?: number,"search_id"?: string | null,"source"?: string,"status"?: string,"title": string,"url"?: string | null,"user_id": string
                   }
                   Update: {
-                    "address_key"?: never,"attempts"?: number,"claim_expires_at"?: string | null,"claimed_by_run_id"?: string | null,"company"?: string,"created_at"?: string,"description"?: string,"id"?: string,"refused_saves"?: number,"search_id"?: string | null,"source"?: string,"status"?: string,"title"?: string,"url"?: string | null,"user_id"?: string
+                    "address_key"?: never,"attempts"?: number,"claim_expires_at"?: string | null,"claimed_by_run_id"?: string | null,"company"?: string,"created_at"?: string,"description"?: string,"id"?: string,"location"?: string | null,"pay"?: string | null,"refused_saves"?: number,"search_id"?: string | null,"source"?: string,"status"?: string,"title"?: string,"url"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -120,7 +120,7 @@ isOneToOne: false
           }
           Functions: {
             "add_vacancy":
-{ Args: { "p_company": string,"p_description": string,"p_search_id": string,"p_title": string,"p_url": string }; Returns: Json
+{ Args: { "p_company": string,"p_description": string,"p_location"?: string,"p_pay"?: string,"p_search_id": string,"p_title": string,"p_url": string }; Returns: Json
                            },
 "claim_vacancies":
 { Args: { "p_limit": number,"p_trigger": string }; Returns: Json

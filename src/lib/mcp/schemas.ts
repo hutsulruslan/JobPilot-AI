@@ -2,13 +2,14 @@ import type { StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 /** Postgres cannot store NUL or half of a surrogate pair, so refuse them here, where the model gets a usable error. */
-const text = (maxLength: number) =>
+const textOrNothing = (maxLength: number) =>
   z
     .string()
     .trim()
-    .min(1)
     .max(maxLength)
     .refine((value) => !value.includes("\0") && value.isWellFormed(), "Remove NUL and broken Unicode characters.");
+
+const text = (maxLength: number) => textOrNothing(maxLength).min(1);
 
 // save_analysis in the database repeats the rules of saveAnalysisInput for calls that skip
 // this server. Change them there too, in a new migration.
@@ -40,6 +41,14 @@ const vacancyAddress = z
     return url.href;
   });
 
+/**
+ * Undefined when the source does not name it. An empty text means the same: refusing it would make the
+ * model send the whole vacancy again.
+ */
+const namedBySource = textOrNothing(200)
+  .nullish()
+  .transform((value) => value || undefined);
+
 const trigger = z
   .enum(["manual", "scheduled"])
   .default("manual")
@@ -53,7 +62,13 @@ export const addVacancyInput = z.strictObject({
   search_id: z.uuid().describe("The search_id returned by start_search."),
   title: text(200),
   company: text(200),
-  description: text(30_000).describe("The full text of the vacancy, copied completely and unchanged. Not a summary."),
+  description: text(30_000).describe("The full text of the vacancy, copied completely and unchanged. Not a summary, and no passage left out or replaced."),
+  location: namedBySource.describe(
+    "Where the work is or may be done from, as the source writes it, such as 'Remote, EMEA'. Leave it out if the source does not name it.",
+  ),
+  pay: namedBySource.describe(
+    "The pay as the source writes it, with currency and period. Leave it out if the source does not name it.",
+  ),
   url: vacancyAddress.describe("The https address of this vacancy at the source."),
 });
 

@@ -69,7 +69,7 @@ describe("permissions", () => {
       "vacancy_finder insert searches": ["trigger", "user_id"],
       "vacancy_finder update searches": ["added_count"],
       "vacancy_finder insert vacancies": [
-        "company", "description", "search_id", "source", "title", "url", "user_id",
+        "company", "description", "location", "pay", "search_id", "source", "title", "url", "user_id",
       ],
     });
   });

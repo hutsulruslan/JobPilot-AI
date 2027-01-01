@@ -63,6 +63,9 @@ alter table public.vacancies
   -- Generated, so that no way of adding a vacancy can forget it.
   add column address_key text generated always as (public.vacancy_address_key(url)) stored,
   add column search_id uuid,
+  -- As the source writes them, or null when it does not name them. Text from strangers, like the rest.
+  add column location text,
+  add column pay text,
   -- Deferred for the same reason as the run: deleting a user can cascade in any order.
   add foreign key (search_id, user_id) references public.searches (id, user_id) deferrable initially deferred;
 
@@ -81,7 +84,7 @@ grant update (roles, work_formats, location, pay, avoid, updated_at) on public.s
 
 grant insert (user_id, trigger) on public.searches to vacancy_finder;
 grant update (added_count) on public.searches to vacancy_finder;
-grant insert (user_id, title, company, description, source, url, search_id) on public.vacancies to vacancy_finder;
+grant insert (user_id, title, company, description, source, url, search_id, location, pay) on public.vacancies to vacancy_finder;
 
 create policy "Users read their own criteria" on public.search_criteria
   for select to authenticated using ((select auth.uid()) = user_id);
@@ -248,7 +251,9 @@ create function public.add_vacancy(
   p_title text,
   p_company text,
   p_description text,
-  p_url text
+  p_url text,
+  p_location text default null,
+  p_pay text default null
 )
 returns jsonb
 language plpgsql
@@ -280,6 +285,15 @@ begin
     or btrim(p_description, whitespace) <> p_description
   then
     raise exception 'invalid vacancy: a text is missing, not trimmed or too long' using errcode = '22023';
+  end if;
+
+  -- NULL means that the source does not name it, and passes every comparison here.
+  if char_length(p_location) not between 1 and 200
+    or char_length(p_pay) not between 1 and 200
+    or btrim(p_location, whitespace) <> p_location
+    or btrim(p_pay, whitespace) <> p_pay
+  then
+    raise exception 'invalid vacancy: place or pay is empty, not trimmed or too long' using errcode = '22023';
   end if;
 
   if p_url is null or char_length(p_url) > 2000 or p_url !~ address_pattern then
@@ -316,8 +330,8 @@ begin
     return jsonb_build_object('result', 'search_full', 'max_vacancies', max_vacancies);
   end if;
 
-  insert into public.vacancies (user_id, title, company, description, source, url, search_id)
-  values (me, p_title, p_company, p_description, substring(p_url from address_pattern), p_url, p_search_id)
+  insert into public.vacancies (user_id, title, company, description, source, url, search_id, location, pay)
+  values (me, p_title, p_company, p_description, substring(p_url from address_pattern), p_url, p_search_id, p_location, p_pay)
   returning id into new_vacancy_id;
 
   update public.searches s
@@ -332,24 +346,144 @@ begin
 end;
 $$;
 
+-- The same as before, but the analysis also receives the place and the pay. Replacing a function keeps
+-- its owner and who may execute it.
+create or replace function public.claim_vacancies(p_limit integer, p_trigger text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  max_attempts constant integer := 3;
+  claim_duration constant interval := interval '30 minutes';
+  max_runs constant integer := 20;
+  run_window constant interval := interval '24 hours';
+  me constant uuid := (select auth.uid());
+  expired_run_ids uuid[];
+  claimed_ids uuid[];
+  new_run_id uuid;
+  limiting_run_started_at timestamptz;
+begin
+  if p_limit is null or p_limit not between 1 and 5 then
+    raise exception 'p_limit must be between 1 and 5' using errcode = '22023';
+  end if;
+
+  select coalesce(array_agg(locked.id), '{}') into expired_run_ids
+  from (
+    select r.id
+    from public.runs r
+    where r.user_id = me
+      and exists (
+        select 1 from public.vacancies v
+        where v.claimed_by_run_id = r.id and v.user_id = me and v.claim_expires_at <= now()
+      )
+    order by r.id
+    for update
+  ) locked;
+
+  with released as (
+    update public.vacancies v
+    set status = case when v.attempts >= max_attempts then 'failed' else 'queued' end,
+        claimed_by_run_id = null,
+        claim_expires_at = null
+    from public.runs r
+    where r.id = v.claimed_by_run_id
+      and v.claimed_by_run_id = any (expired_run_ids)
+      and v.user_id = me
+      and v.claim_expires_at <= now()
+    returning r.id as run_id
+  )
+  update public.runs r
+  set status = 'failed',
+      failed_count = r.failed_count + counts.released,
+      finished_at = now()
+  from (select run_id, count(*)::integer as released from released group by run_id) counts
+  where r.id = counts.run_id;
+
+  -- The oldest of the last max_runs runs. Until it leaves the window, no other run can start.
+  -- Returned, not raised: an exception would undo the release above.
+  select r.started_at into limiting_run_started_at
+  from public.runs r
+  where r.user_id = me
+  order by r.started_at desc
+  offset max_runs - 1
+  limit 1;
+
+  if limiting_run_started_at > now() - run_window then
+    return jsonb_build_object(
+      'result', 'run_limit_reached',
+      'max_runs', max_runs,
+      'next_run_at', limiting_run_started_at + run_window
+    );
+  end if;
+
+  -- Skip locked: a run that starts at the same moment takes other vacancies.
+  select coalesce(array_agg(picked.id), '{}') into claimed_ids
+  from (
+    select v.id
+    from public.vacancies v
+    where v.user_id = me and v.status = 'queued'
+    order by v.created_at, v.id
+    limit p_limit
+    for update skip locked
+  ) picked;
+
+  insert into public.runs (user_id, trigger, status, claimed_count, finished_at)
+  values (
+    me,
+    p_trigger,
+    case when claimed_ids = '{}' then 'completed' else 'running' end,
+    cardinality(claimed_ids),
+    case when claimed_ids = '{}' then now() end
+  )
+  returning id into new_run_id;
+
+  update public.vacancies v
+  set status = 'analyzing',
+      claimed_by_run_id = new_run_id,
+      claim_expires_at = now() + claim_duration,
+      attempts = v.attempts + 1,
+      refused_saves = 0
+  where v.id = any (claimed_ids);
+
+  return jsonb_build_object(
+    'run_id', new_run_id,
+    'vacancies', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'id', v.id, 'title', v.title, 'company', v.company,
+        'location', v.location, 'pay', v.pay,
+        'description', v.description, 'source', v.source, 'url', v.url
+      ) order by v.created_at, v.id), '[]')
+      from public.vacancies v
+      where v.id = any (claimed_ids)
+    ),
+    'claimed_by_other_runs', (
+      select count(*) from public.vacancies v
+      where v.user_id = me and v.status = 'analyzing' and v.claimed_by_run_id <> new_run_id
+    )
+  );
+end;
+$$;
+
 -- Functions are executable by everyone unless this is revoked. Hosted projects may also grant them to service_role.
 revoke execute on function
   public.vacancy_address_key(text),
   public.save_search_criteria(text[], text[], text, text, text),
   public.start_search(text),
-  public.add_vacancy(uuid, text, text, text, text)
+  public.add_vacancy(uuid, text, text, text, text, text, text)
 from public, anon, authenticated, service_role;
 
 grant execute on function public.vacancy_address_key(text) to vacancy_finder;
 grant execute on function
   public.save_search_criteria(text[], text[], text, text, text),
   public.start_search(text),
-  public.add_vacancy(uuid, text, text, text, text)
+  public.add_vacancy(uuid, text, text, text, text, text, text)
 to authenticated;
 
 -- A new owner must be allowed to create in the schema, but only while the owner changes.
 grant create on schema public to profile_writer, vacancy_finder;
 alter function public.save_search_criteria(text[], text[], text, text, text) owner to profile_writer;
 alter function public.start_search(text) owner to vacancy_finder;
-alter function public.add_vacancy(uuid, text, text, text, text) owner to vacancy_finder;
+alter function public.add_vacancy(uuid, text, text, text, text, text, text) owner to vacancy_finder;
 revoke create on schema public from profile_writer, vacancy_finder;

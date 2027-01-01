@@ -72,6 +72,8 @@ export async function addVacancy(database: UserDatabase, input: unknown) {
     p_company: vacancy.company,
     p_description: vacancy.description,
     p_url: vacancy.url,
+    p_location: vacancy.location,
+    p_pay: vacancy.pay,
   });
   if (error) return internalError("add_vacancy", error);
 
@@ -126,6 +128,9 @@ type ClaimResult = {
     id: string;
     title: string;
     company: string;
+    /** Null when the source did not name it. */
+    location: string | null;
+    pay: string | null;
     description: string;
     source: string;
     url: string | null;

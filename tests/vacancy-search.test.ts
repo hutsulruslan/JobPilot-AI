@@ -201,6 +201,20 @@ describe("adding a vacancy", () => {
   });
 
   it.each([
+    { p_location: "Remote, EMEA", p_pay: "$60,000-80,000 a year" },
+    { p_location: "Remote, EMEA" },
+    { p_pay: "$60,000-80,000 a year" },
+    {},
+  ])("keeps the place and the pay that the source names, and hands them to the analysis: %j", async (named) => {
+    const { search_id } = await startSearch();
+    expect(await add(vacancy(search_id, named))).toMatchObject({ result: "added" });
+    const expected = { location: named.p_location ?? null, pay: named.p_pay ?? null };
+    expect(single(await stored())).toMatchObject(expected);
+    const { data } = await user.client.rpc("claim_vacancies", { p_limit: 5, p_trigger: "manual" });
+    expect(data).toMatchObject({ vacancies: [expected] });
+  });
+
+  it.each([
     "https://jobs.example.test/Job?id=5&utm_source=mail&UTM_Campaign=x",
     "https://jobs.example.test/Job/?gclid=1&id=5&fbclid=2",
     "https://jobs.example.test:443/Job?id=5#apply",
@@ -340,6 +354,23 @@ describe("the tool and the database", () => {
     // The tool removes spaces around a text. The database expects that this has happened.
     expect(await add(vacancy(search_id, { [`p_${field}`]: "a\u2003" }))).toEqual({ code: "22023" });
     expect(await stored()).toHaveLength(0);
+  });
+
+  it.each(["location", "pay"])("agree on the %s, which a source may leave out", async (field) => {
+    const { search_id } = await startSearch();
+    const parsed = (value: unknown) => addVacancyInput.parse({ ...input, [field]: value })[field as "location" | "pay"];
+    const longest = "😀".repeat(200);
+    expect(parsed(` ${longest}\n`)).toBe(longest);
+    expect(await add(vacancy(search_id, { [`p_${field}`]: longest }))).toMatchObject({ result: "added" });
+    expect(single(await stored())).toMatchObject({ location: null, pay: null, [field]: longest });
+
+    // An empty text from the assistant means the same as none. The database knows only the second.
+    for (const value of [undefined, null, "", " \n"]) expect(parsed(value)).toBeUndefined();
+    expect(fields({ [field]: `${longest}a` })).toEqual([field]);
+    for (const value of [`${longest}a`, "", "a\u2003"]) {
+      expect(await add(vacancy(search_id, { [`p_${field}`]: value }))).toEqual({ code: "22023" });
+    }
+    expect(await stored()).toHaveLength(1);
   });
 
   it.each([
