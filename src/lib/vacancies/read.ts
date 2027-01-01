@@ -34,6 +34,7 @@ const fullVacancy = z.object({
     .object({
       recommendation,
       created_at: z.string(),
+      runs: z.object({ started_at: z.string() }),
       matches: z.array(
         z.object({ requirement: z.string(), explanation: z.string(), profile_item_ids: z.array(z.string()) }),
       ),
@@ -78,7 +79,7 @@ export const readVacancy = cache(async (id: string) => {
   const { data, error } = await supabase
     .from("vacancies")
     .select(
-      "id, title, company, description, url, status, claim_expires_at, attempts, refused_saves, analyses(recommendation, created_at, matches, gaps, uncertainties)",
+      "id, title, company, description, url, status, claim_expires_at, attempts, refused_saves, analyses(recommendation, created_at, runs(started_at), matches, gaps, uncertainties)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -93,7 +94,7 @@ export async function readConfirmedFacts() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("profile_items")
-    .select("id, kind, title")
+    .select("id, kind, title, confirmed_at")
     .not("confirmed_at", "is", null);
   if (error) throw new Error("Could not read the profile", { cause: error });
   return new Map(data.map((item) => [item.id, item]));

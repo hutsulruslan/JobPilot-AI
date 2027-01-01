@@ -280,6 +280,43 @@ test.describe("one vacancy", () => {
     await expect(section("Open questions").getByRole("listitem")).toHaveText(["Is remote work possible?"]);
   });
 
+  test("marks a fact that was edited after the run started", async ({ page }) => {
+    const ids = [
+      await addProfileItem(admin, user, "Edited"),
+      await addProfileItem(admin, user, "Saved without changes"),
+      await addProfileItem(admin, user, "Deleted"),
+      await addProfileItem(admin, user, "Untouched"),
+    ] as const;
+    const match = { requirement: "React", explanation: "Uses it.", profile_item_ids: [...ids] };
+    const id = await addVacancy(admin, user, { title: "Developer", analysis: { recommendation: "apply", matches: [match] } });
+    const note = "This fact has changed since the analysis, so the explanation may not fit it any more.";
+    const facts = open(page).locator("ul > li").filter({ has: page.getByText("React", { exact: true }) }).getByRole("listitem");
+    await signIn(page);
+    await page.goto(`/vacancies/${id}`);
+    await expect(facts).toHaveCount(4);
+    await expect(page.getByText(note)).toHaveCount(0);
+
+    await page.goto(`/profile/${ids[0]}`);
+    await page.getByLabel("Title").fill("Edited later");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page).toHaveURL(`/profile#fact-${ids[0]}`);
+    await page.goto(`/profile/${ids[1]}`);
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page).toHaveURL(`/profile#fact-${ids[1]}`);
+    await page.goto(`/profile/${ids[2]}`);
+    await page.getByRole("button", { name: "Delete this fact" }).click();
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(page).toHaveURL("/profile");
+
+    await page.goto(`/vacancies/${id}`);
+    await expect(facts).toHaveText([
+      `Edited later (skill)${note}`,
+      "Saved without changes (skill)",
+      "This evidence is no longer available.",
+      "Untouched (skill)",
+    ]);
+  });
+
   test("says that no requirement is supported", async ({ page }) => {
     const id = await addVacancy(admin, user, { title: "Embedded", analysis: { recommendation: "skip", gaps: ["C++"] } });
     await signIn(page);

@@ -36,7 +36,7 @@ Defined once in `src/app/globals.css` with `light-dark(light, dark)`. A token is
 | `--color-fail` | `#a8231b` | `#f58f8f` | Failure |
 
 - Type: Geist. `title` 28/1.15, `heading` 18/1.3, `body` 15/1.5, `small` 13/1.5, fields 16. Nothing below 13. Geist comes through `next/font/google`, which serves it from our own address; the browser loads Cyrillic when a page contains it. Planned: Doto 800 at 56 px, only for the numbers on Overview. Both fonts are OFL.
-- Spacing: steps of 4 px. Radius: control 10, card 14. Planned: only dialogs and toasts have a shadow.
+- Spacing: steps of 4 px. Radius: control 10, card 14. Only dialogs have a shadow, `--shadow-float`.
 - Icons: Lucide, 14 to 18 px, stroke 1.6.
 
 ## Status
@@ -62,14 +62,22 @@ Defined once in `src/app/globals.css` with `light-dark(light, dark)`. A token is
 - The full vacancy text is always shown in JobPilot. If it needs more than 12 lines of about 80 characters, it starts with 12 lines and a "Show full text" button. A limit by characters would offer the button for texts that already fit. Keep its line breaks.
 - Planned, with the first such source: if a source delivers only an excerpt, say so next to the text.
 
+## Profile
+
+- `/profile` lists the facts: first those that are not confirmed, with a "Confirm" button, then the others by kind. Adding and editing have pages of their own with the same form.
+- After saving, the user returns to the list at that fact. The saved fact is the confirmation, so a toast was not needed.
+- An empty profile says why facts matter and offers to add the first one.
+- Fields have a visible label above and a hint below. The form keeps everything typed when saving fails.
+- A dialog is only for an action with consequences. It names what is affected, and the focus starts on the safe button.
+
 ## Errors
 
 Say what happened, whether data is safe, and what to do next. No codes.
 
 | What broke | Show it |
 | --- | --- |
-| One field (planned) | Text with an icon under the field, `aria-invalid`, `aria-describedby` |
-| One action | Beside the control; planned: a toast if there is no place |
+| One field | Text with an icon under the field, `aria-invalid`, `aria-describedby`; the first such field gets the focus |
+| One action | Beside the control, or inside the dialog that started it |
 | A part of a page | A note in place of that part |
 | The whole page | A page that says so, with "Try again". Planned: the navigation stays |
 
@@ -82,7 +90,7 @@ Nothing moves yet.
 | Token | Value | Use |
 | --- | --- | --- |
 | `--duration-quick` | 140 ms | Hover, selection |
-| `--duration-base` | 240 ms | Page, dialog, toast |
+| `--duration-base` | 240 ms | Page, dialog |
 | `--duration-thread` | 520 ms | Evidence lines, once per opened vacancy |
 
 - Animate `transform` and `opacity`. The evidence lines are the only exception.
@@ -95,13 +103,13 @@ Nothing moves yet.
 
 - No `style` attributes in server-rendered HTML: the content security policy blocks them. Use classes and SVG attributes.
 - The theme follows the device. Planned: theme and motion choices live in a cookie. The root layout sets `data-theme` and `data-motion` on `<html>`; "System" sets nothing.
-- Planned: dialogs use the native `<dialog>`.
+- Dialogs use the native `<dialog>`, which handles the focus and Esc.
 - A component moves to `src/components/` when pages outside one route folder use it. Until then it stays beside its page.
 
 ## Order
 
 1. Milestone 1, step 4 (built): tokens, Geist, logo, buttons, states, the list beside the vacancy, evidence as a list, the original text beside the analysis, run progress. The theme follows the system.
-2. Milestone 2: fields, dialog, toast, empty states, profile.
+2. Milestone 2, step 1 (built): fields, dialog, empty profile, profile pages, a header with links to both sections. A toast was planned but not needed.
 3. Milestone 3: navigation, Overview, filters, the button that hides the list, evidence lines, Connect your AI, theme and motion settings (needs an OpenSpec change), loading placeholders.
 4. Milestone 6: landing page.
 

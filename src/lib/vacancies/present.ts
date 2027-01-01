@@ -30,6 +30,14 @@ export function countResults(matches: number, gaps: number) {
   return `${supported} supported, ${gaps === 0 ? "no gaps" : gaps === 1 ? "1 gap" : `${gaps} gaps`}`;
 }
 
+/**
+ * Whether the user changed a fact after the run that cites it started. Saving a fact moves its time of
+ * confirmation only when something changed, so that time is enough to tell.
+ */
+export function changedSince(run: { started_at: string }, fact: { confirmed_at: string | null }) {
+  return fact.confirmed_at !== null && Date.parse(fact.confirmed_at) > Date.parse(run.started_at);
+}
+
 /** Null unless the address opens a website. Anything else, such as "javascript:", must not become a link. */
 export function parseSourceUrl(address: string | null) {
   const url = address === null ? null : URL.parse(address);
