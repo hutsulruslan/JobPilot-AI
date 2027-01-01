@@ -71,6 +71,8 @@ export async function deleteUser(admin: Admin, user: TestUser | undefined) {
 export async function clearData(admin: Admin, user: TestUser) {
   await admin`delete from public.vacancies where user_id = ${user.id}`;
   await admin`delete from public.runs where user_id = ${user.id}`;
+  await admin`delete from public.searches where user_id = ${user.id}`;
+  await admin`delete from public.search_criteria where user_id = ${user.id}`;
   await admin`delete from public.profile_items where user_id = ${user.id}`;
 }
 

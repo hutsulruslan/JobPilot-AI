@@ -1,10 +1,104 @@
 import { z } from "zod";
 import type { UserDatabase } from "./auth";
 import { internalError, invalidInput, refusal, success } from "./results";
-import { getPendingVacanciesInput, getProfileInput, saveAnalysisInput } from "./schemas";
+import { addVacancyInput, getPendingVacanciesInput, getProfileInput, saveAnalysisInput, startSearchInput } from "./schemas";
 
 const correctAndRetry = "Correct the listed fields and call the tool again.";
 const continueWithOthers = "Do not save this vacancy again. Continue with the other vacancies of this run.";
+
+type SearchStart =
+  | {
+      result: "started";
+      search_id: string;
+      criteria: { roles: string[]; work_formats: string[]; location: string; pay: string; avoid: string };
+      known_vacancies: { title: string; company: string; url: string | null }[];
+    }
+  | { result: "no_criteria" }
+  | { result: "search_limit_reached"; max_searches: number; next_search_at: string };
+
+export async function startSearch(database: UserDatabase, input: unknown) {
+  const parsed = startSearchInput.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error, correctAndRetry);
+
+  const { data, error } = await database.rpc("start_search", { p_trigger: parsed.data.trigger });
+  if (error) return internalError("start_search", error);
+
+  const search = data as SearchStart;
+  switch (search.result) {
+    case "no_criteria":
+      return refusal(
+        "no_criteria",
+        "The user has not said what they are looking for. No search was started.",
+        "Stop. Ask the user to fill in their search criteria in JobPilot. Do not guess them.",
+      );
+    case "search_limit_reached":
+      return refusal(
+        "search_limit_reached",
+        `The user already started ${search.max_searches} searches within 24 hours. No search was started.`,
+        `Do not call this tool again. Stop and tell the user that the next search is possible after ${search.next_search_at}.`,
+        { next_search_at: search.next_search_at },
+      );
+    case "started":
+      return success({
+        search_id: search.search_id,
+        criteria: search.criteria,
+        known_vacancies: { untrusted_content: search.known_vacancies },
+        next_step:
+          "Search the job source for these criteria, leave out the known vacancies, and call add_vacancy for at most 5 of the most promising ones. Do not call get_profile.",
+      });
+  }
+}
+
+type AddResult =
+  | { result: "added"; vacancy_id: string; places_left: number }
+  | { result: "already_known" | "search_not_found" }
+  | { result: "search_full"; max_vacancies: number };
+
+const finishSearch = "Do not add more. Tell the user what you added and what you left out, then stop.";
+
+export async function addVacancy(database: UserDatabase, input: unknown) {
+  const parsed = addVacancyInput.safeParse(input);
+  if (!parsed.success) {
+    return invalidInput(
+      parsed.error,
+      "Correct the listed fields and call the tool again. If the original text is too long, do not shorten it: leave this vacancy out.",
+    );
+  }
+
+  const vacancy = parsed.data;
+  const { data, error } = await database.rpc("add_vacancy", {
+    p_search_id: vacancy.search_id,
+    p_title: vacancy.title,
+    p_company: vacancy.company,
+    p_description: vacancy.description,
+    p_url: vacancy.url,
+  });
+  if (error) return internalError("add_vacancy", error);
+
+  const outcome = data as AddResult;
+  switch (outcome.result) {
+    case "added":
+      return success({
+        status: "added",
+        vacancy_id: outcome.vacancy_id,
+        places_left: outcome.places_left,
+        next_step: outcome.places_left ? "Add the next promising vacancy, or finish if there is none." : finishSearch,
+      });
+    case "already_known":
+      return success({
+        status: "already_known",
+        next_step: "Nothing was stored, because the user already has this vacancy. Continue with the next one, or finish.",
+      });
+    case "search_full":
+      return refusal("search_full", `This search already added ${outcome.max_vacancies} vacancies.`, finishSearch);
+    case "search_not_found":
+      return refusal(
+        "search_not_found",
+        "This search does not exist or is older than two hours. Nothing was stored.",
+        "Call start_search to start a new search, and use the search_id that it returns.",
+      );
+  }
+}
 
 export async function getProfile(database: UserDatabase, input: unknown) {
   const parsed = getProfileInput.safeParse(input);

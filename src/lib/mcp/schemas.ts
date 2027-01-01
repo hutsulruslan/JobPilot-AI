@@ -15,14 +15,53 @@ const text = (maxLength: number) =>
 const shortText = text(500);
 const notes = z.array(shortText).max(20);
 
+/** A public host name, as in add_vacancy. The URL standard has already put the address into its normal form. */
+const safeAddress = /^https:\/\/([a-z0-9_-]+\.)+[a-z][a-z0-9-]*(:[0-9]{1,5})?\/[!-~]*$/;
+
+const vacancyAddress = z
+  .string()
+  .trim()
+  .transform((value, context) => {
+    const url = URL.parse(value);
+    const problem =
+      url?.protocol !== "https:"
+        ? "Give the full address of the vacancy. It must start with https://."
+        : url.username || url.password
+          ? "The address must not contain a user name or password."
+          : !safeAddress.test(url.href)
+            ? "The address must name a public website."
+            : url.href.length > 2000
+              ? "The address can have at most 2000 characters."
+              : null;
+    if (!url || problem) {
+      context.addIssue({ code: "custom", message: problem ?? "" });
+      return z.NEVER;
+    }
+    return url.href;
+  });
+
+const trigger = z
+  .enum(["manual", "scheduled"])
+  .default("manual")
+  .describe("Use scheduled only when a schedule started this run, not the user.");
+
+export const startSearchInput = z.strictObject({ trigger });
+
+// add_vacancy in the database repeats these rules for calls that skip this server. Change them there
+// too, in a new migration.
+export const addVacancyInput = z.strictObject({
+  search_id: z.uuid().describe("The search_id returned by start_search."),
+  title: text(200),
+  company: text(200),
+  description: text(30_000).describe("The full text of the vacancy, copied completely and unchanged. Not a summary."),
+  url: vacancyAddress.describe("The https address of this vacancy at the source."),
+});
+
 export const getProfileInput = z.strictObject({});
 
 export const getPendingVacanciesInput = z.strictObject({
   limit: z.int().min(1).max(5).default(5).describe("How many vacancies to claim."),
-  trigger: z
-    .enum(["manual", "scheduled"])
-    .default("manual")
-    .describe("Use scheduled only when a schedule started this run, not the user."),
+  trigger,
 });
 
 export const saveAnalysisInput = z.strictObject({

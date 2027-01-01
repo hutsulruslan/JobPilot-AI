@@ -59,16 +59,44 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"vacancies": {
+                },"search_criteria": {
                   Row: {
-                    "attempts": number,"claim_expires_at": string | null,"claimed_by_run_id": string | null,"company": string,"created_at": string,"description": string,"id": string,"refused_saves": number,"source": string,"status": string,"title": string,"url": string | null,"user_id": string
+                    "avoid": string,"location": string,"pay": string,"roles": (string)[],"updated_at": string,"user_id": string,"work_formats": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"claim_expires_at"?: string | null,"claimed_by_run_id"?: string | null,"company"?: string,"created_at"?: string,"description": string,"id"?: string,"refused_saves"?: number,"source"?: string,"status"?: string,"title": string,"url"?: string | null,"user_id": string
+                    "avoid"?: string,"location"?: string,"pay"?: string,"roles": (string)[],"updated_at"?: string,"user_id": string,"work_formats"?: (string)[]
                   }
                   Update: {
-                    "attempts"?: number,"claim_expires_at"?: string | null,"claimed_by_run_id"?: string | null,"company"?: string,"created_at"?: string,"description"?: string,"id"?: string,"refused_saves"?: number,"source"?: string,"status"?: string,"title"?: string,"url"?: string | null,"user_id"?: string
+                    "avoid"?: string,"location"?: string,"pay"?: string,"roles"?: (string)[],"updated_at"?: string,"user_id"?: string,"work_formats"?: (string)[]
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"searches": {
+                  Row: {
+                    "added_count": number,"id": string,"started_at": string,"trigger": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_count"?: number,"id"?: string,"started_at"?: string,"trigger": string,"user_id": string
+                  }
+                  Update: {
+                    "added_count"?: number,"id"?: string,"started_at"?: string,"trigger"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"vacancies": {
+                  Row: {
+                    "address_key": string | null,"attempts": number,"claim_expires_at": string | null,"claimed_by_run_id": string | null,"company": string,"created_at": string,"description": string,"id": string,"refused_saves": number,"search_id": string | null,"source": string,"status": string,"title": string,"url": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_key"?: never,"attempts"?: number,"claim_expires_at"?: string | null,"claimed_by_run_id"?: string | null,"company"?: string,"created_at"?: string,"description": string,"id"?: string,"refused_saves"?: number,"search_id"?: string | null,"source"?: string,"status"?: string,"title": string,"url"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "address_key"?: never,"attempts"?: number,"claim_expires_at"?: string | null,"claimed_by_run_id"?: string | null,"company"?: string,"created_at"?: string,"description"?: string,"id"?: string,"refused_saves"?: number,"search_id"?: string | null,"source"?: string,"status"?: string,"title"?: string,"url"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -76,6 +104,12 @@ isOneToOne: false
       columns: ["claimed_by_run_id","user_id"]
 isOneToOne: false
       referencedRelation: "runs"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "vacancies_search_id_user_id_fkey"
+      columns: ["search_id","user_id"]
+isOneToOne: false
+      referencedRelation: "searches"
       referencedColumns: ["id","user_id"]
     }
                   ]
@@ -85,7 +119,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "claim_vacancies":
+            "add_vacancy":
+{ Args: { "p_company": string,"p_description": string,"p_search_id": string,"p_title": string,"p_url": string }; Returns: Json
+                           },
+"claim_vacancies":
 { Args: { "p_limit": number,"p_trigger": string }; Returns: Json
                            },
 "delete_profile_item":
@@ -99,6 +136,15 @@ isOneToOne: false
                            },
 "save_profile_item":
 { Args: { "p_details": string,"p_ended_on"?: string,"p_id"?: string,"p_kind": string,"p_started_on"?: string,"p_title": string }; Returns: Json
+                           },
+"save_search_criteria":
+{ Args: { "p_avoid"?: string,"p_location"?: string,"p_pay"?: string,"p_roles": (string)[],"p_work_formats"?: (string)[] }; Returns: Json
+                           },
+"start_search":
+{ Args: { "p_trigger": string }; Returns: Json
+                           },
+"vacancy_address_key":
+{ Args: { "url": string }; Returns: string
                            }
           }
           Enums: {

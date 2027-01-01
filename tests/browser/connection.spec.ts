@@ -88,8 +88,10 @@ test("a client finds the sign-in, is approved and completes a run", async ({ pag
   await expect(page.getByText("Test application", { exact: true })).toBeVisible();
   await expect(page.getByText("127.0.0.1:9999", { exact: true })).toBeVisible();
   await expect(page.getByText(user.email, { exact: true })).toBeVisible();
-  await expect(page.getByText("read your whole profile, all vacancies, analyses and runs")).toBeVisible();
+  await expect(page.getByText("read your whole profile, your search criteria, all vacancies, analyses, searches and runs")).toBeVisible();
+  await expect(page.getByText("start searches and add vacancies")).toBeVisible();
   await expect(page.getByText("start analysis runs and save their results")).toBeVisible();
+  await expect(page.getByText("change your profile or search criteria, or delete anything")).toBeVisible();
   await expect(page.getByText("You can disconnect it later")).toBeVisible();
   await page.getByRole("button", { name: "Approve" }).click();
   await transport.finishAuth(await returned(page));

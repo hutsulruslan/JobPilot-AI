@@ -45,6 +45,17 @@ begin
      '[]', '["The vacancy does not say whether remote work is possible."]')
     on conflict do nothing;
 
+  -- What they are looking for, and one old search each that found nothing.
+  insert into public.search_criteria (user_id, roles, work_formats, location, pay, avoid) values
+    (john, '{Frontend Developer,React Developer}', '{remote}', 'Ukraine. Also open to jobs for all of Europe or worldwide.', 'From 3000 USD a month.', 'Gambling and crypto. Management roles.'),
+    (jane, '{Data Analyst}', '{remote,hybrid}', 'Berlin, Germany', '', '')
+    on conflict do nothing;
+
+  insert into public.searches (id, user_id, trigger, started_at) values
+    ('a5000000-0000-4000-8000-000000000001', john, 'manual', now() - interval '3 days'),
+    ('b5000000-0000-4000-8000-000000000001', jane, 'scheduled', now() - interval '3 days')
+    on conflict do nothing;
+
   -- Jane Doe: data analyst. Exists to prove that users cannot see each other's data.
   insert into public.profile_items (id, user_id, kind, title, details, started_on, ended_on, confirmed_at) values
     ('b1000000-0000-4000-8000-000000000001', jane, 'experience', 'Data Analyst at Example Logistics', 'Reports and dashboards in SQL and Python.', '2020-03-01', null, now() - interval '2 days'),

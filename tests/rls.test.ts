@@ -13,19 +13,19 @@ import {
 } from "./support/local";
 
 // Uses the fictional users from supabase/users.sql and the same public key as the app.
-const tables = ["profile_items", "vacancies", "analyses", "runs"] as const;
+const tables = ["profile_items", "vacancies", "analyses", "runs", "search_criteria", "searches"] as const;
 const permissionDenied = "42501";
 
 const users = {
   john: {
     id: "a0000000-0000-4000-8000-000000000001",
     email: "john@example.test",
-    rows: { profile_items: 6, vacancies: 6, analyses: 1, runs: 1 },
+    rows: { profile_items: 6, vacancies: 6, analyses: 1, runs: 1, search_criteria: 1, searches: 1 },
   },
   jane: {
     id: "b0000000-0000-4000-8000-000000000001",
     email: "jane@example.test",
-    rows: { profile_items: 2, vacancies: 2, analyses: 1, runs: 1 },
+    rows: { profile_items: 2, vacancies: 2, analyses: 1, runs: 1, search_criteria: 1, searches: 1 },
   },
 };
 
@@ -47,7 +47,7 @@ describe.each([
   });
 
   it.each(tables)("gets nothing when asking for the other user's rows in %s", async (table) => {
-    const { data, error } = await client.from(table).select("id").eq("user_id", other.id);
+    const { data, error } = await client.from(table).select("user_id").eq("user_id", other.id);
     expect(error).toBeNull();
     expect(data).toEqual([]);
   });
@@ -63,7 +63,7 @@ describe("writing past the functions", () => {
   const stored = async () => {
     const owners = [user.id, other.id];
     return Promise.all(
-      tables.map((table) => admin`select * from ${admin(`public.${table}`)} where user_id = any (${owners}) order by id`),
+      tables.map((table) => admin`select * from ${admin(`public.${table}`)} as t where user_id = any (${owners}) order by t::text`),
     );
   };
 
@@ -72,6 +72,8 @@ describe("writing past the functions", () => {
     for (const owner of [user, other]) {
       const item = await addProfileItem(admin, owner, "SQL");
       const [first, second] = await addVacancies(admin, owner, 2);
+      await owner.client.rpc("save_search_criteria", { p_roles: ["QA"] });
+      await owner.client.rpc("start_search", { p_trigger: "manual" });
       const run = await owner.client.rpc("claim_vacancies", { p_limit: 1, p_trigger: "manual" });
       const { run_id } = run.data as { run_id: string };
       const saved = await owner.client.rpc("save_analysis", {
@@ -89,6 +91,8 @@ describe("writing past the functions", () => {
           vacancies: { user_id: user.id, title: "New", description: "" },
           runs: { user_id: user.id, trigger: "manual" },
           analyses: { user_id: user.id, vacancy_id: second, run_id, recommendation: "apply" },
+          search_criteria: { user_id: user.id, roles: ["Invented"] },
+          searches: { user_id: user.id, trigger: "manual" },
         };
       }
     }
@@ -120,6 +124,11 @@ describe("writing past the functions", () => {
     ["runs", { analyzed_count: 9 }],
     ["analyses", { recommendation: "skip" }],
     ["analyses", { matches: [] }],
+    ["vacancies", { url: "https://jobs.example.test/" }],
+    ["search_criteria", { roles: ["Changed"] }],
+    ["search_criteria", { avoid: "Changed" }],
+    ["searches", { added_count: 0 }],
+    ["searches", { started_at: "2026-01-01" }],
   ] as const)("cannot update %s: %o", async (table, change) => {
     const before = await stored();
     for (const owner of [user, other]) {
@@ -141,7 +150,7 @@ describe("writing past the functions", () => {
 
 describe("signed out", () => {
   it.each(tables)("cannot read %s", async (table) => {
-    const { data, error } = await connect().from(table).select("id");
+    const { data, error } = await connect().from(table).select("user_id");
     expect(error?.code).toBe(permissionDenied);
     expect(data).toBeNull();
   });

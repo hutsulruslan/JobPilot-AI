@@ -6,7 +6,8 @@ import { addProfileItem, addVacancies, connectAsAdmin, createUser, deleteUser, s
 const admin = connectAsAdmin();
 const functionsOf = {
   analysis_writer: ["claim_vacancies", "refuse_analysis", "save_analysis"],
-  profile_writer: ["delete_profile_item", "save_profile_item"],
+  profile_writer: ["delete_profile_item", "save_profile_item", "save_search_criteria"],
+  vacancy_finder: ["add_vacancy", "start_search"],
 };
 type Writer = keyof typeof functionsOf;
 const writers = Object.keys(functionsOf) as Writer[];
@@ -61,6 +62,15 @@ describe("permissions", () => {
         "confirmed_at", "details", "ended_on", "kind", "started_on", "title", "user_id",
       ],
       "profile_writer update profile_items": ["confirmed_at", "details", "ended_on", "kind", "started_on", "title"],
+      "profile_writer insert search_criteria": [
+        "avoid", "location", "pay", "roles", "updated_at", "user_id", "work_formats",
+      ],
+      "profile_writer update search_criteria": ["avoid", "location", "pay", "roles", "updated_at", "work_formats"],
+      "vacancy_finder insert searches": ["trigger", "user_id"],
+      "vacancy_finder update searches": ["added_count"],
+      "vacancy_finder insert vacancies": [
+        "company", "description", "search_id", "source", "title", "url", "user_id",
+      ],
     });
   });
 
@@ -69,7 +79,7 @@ describe("permissions", () => {
     const tables = await admin`
       select relname as name, relrowsecurity as protected from pg_class
       where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')`;
-    expect(tables.length).toBeGreaterThanOrEqual(4);
+    expect(tables.length).toBeGreaterThanOrEqual(6);
     expect(tables.filter((table) => !table.protected).map((table) => table.name)).toEqual([]);
   });
 
@@ -114,6 +124,8 @@ describe("row level security for the roles", () => {
       await addVacancies(admin, owner, 2);
       await addProfileItem(admin, owner, "SQL");
       await owner.client.rpc("claim_vacancies", { p_limit: 1, p_trigger: "manual" });
+      await owner.client.rpc("save_search_criteria", { p_roles: ["QA"] });
+      await owner.client.rpc("start_search", { p_trigger: "manual" });
     }
   });
 
@@ -157,19 +169,42 @@ describe("row level security for the roles", () => {
     expect(await changeAllFacts({ sub: user.id })).toEqual([[user.id], [user.id]]);
   });
 
+  const changeAllCriteria = (claims: object) =>
+    asWriter("profile_writer", claims, (tx) => tx`update public.search_criteria set avoid = 'Changed' returning user_id`).then(
+      (rows) => rows.map((row) => row.user_id),
+    );
+  const changeAllSearches = (claims: object) =>
+    asWriter("vacancy_finder", claims, (tx) => tx`update public.searches set added_count = 1 returning user_id`).then((rows) =>
+      rows.map((row) => row.user_id),
+    );
+
+  it("changes only the user's own criteria and searches when there is no filter", async () => {
+    expect(await changeAllCriteria({ sub: user.id })).toEqual([user.id]);
+    expect(await changeAllSearches({ sub: user.id })).toEqual([user.id]);
+    // Searching is what a connected application is for.
+    expect(await changeAllSearches({ sub: user.id, client_id: "any" })).toEqual([user.id]);
+  });
+
   it("changes nothing without a user", async () => {
+    expect(await changeAllCriteria({})).toEqual([]);
+    expect(await changeAllSearches({})).toEqual([]);
     const changed = await asWriter("analysis_writer", {}, (tx) => tx`update public.vacancies set refused_saves = 1 returning id`);
     expect([...changed]).toEqual([]);
     expect(await changeAllFacts({})).toEqual([[], []]);
   });
 
   // The functions refuse such a token first. This is for a later function that forgets to.
-  it("changes no facts for a connected application", async () => {
+  it("changes no facts and no criteria for a connected application", async () => {
     for (const client_id of ["c0000000-0000-4000-8000-000000000001", "", null]) {
       expect(await changeAllFacts({ sub: user.id, client_id })).toEqual([[], []]);
       await expect(
         asWriter("profile_writer", { sub: user.id, client_id }, (tx) => tx`
           insert into public.profile_items (user_id, kind, title) values (${user.id}, 'skill', 'Invented')`),
+      ).rejects.toMatchObject({ code: "42501", message: expect.stringContaining("row-level security") });
+      expect(await changeAllCriteria({ sub: user.id, client_id })).toEqual([]);
+      await expect(
+        asWriter("profile_writer", { sub: user.id, client_id }, (tx) => tx`
+          insert into public.search_criteria (user_id, roles) values (${user.id}, '{Invented}')`),
       ).rejects.toMatchObject({ code: "42501", message: expect.stringContaining("row-level security") });
     }
   });
@@ -191,6 +226,17 @@ describe("row level security for the roles", () => {
     await expect(
       asWriter("profile_writer", { sub: user.id }, (tx) => tx`
         insert into public.profile_items (user_id, kind, title) values (${other.id}, 'skill', 'Invented')`),
+    ).rejects.toMatchObject(refused);
+    await expect(
+      asWriter("profile_writer", { sub: user.id }, (tx) => tx`
+        insert into public.search_criteria (user_id, roles) values (${other.id}, '{Invented}')`),
+    ).rejects.toMatchObject(refused);
+    await expect(
+      asWriter("vacancy_finder", { sub: user.id }, (tx) => tx`insert into public.searches (user_id, trigger) values (${other.id}, 'manual')`),
+    ).rejects.toMatchObject(refused);
+    await expect(
+      asWriter("vacancy_finder", { sub: user.id }, (tx) => tx`
+        insert into public.vacancies (user_id, title, description) values (${other.id}, 'Invented', '')`),
     ).rejects.toMatchObject(refused);
   });
 });
