@@ -25,7 +25,7 @@ Trigger (Claude schedule, or the user asks Claude)
   → the UI shows results and run state
 ```
 
-Collection is separate because it needs no AI: ordinary code fetches vacancies, removes duplicates and stores them.
+Planned: a search before the analysis, in a task of its own. Claude reads the user's criteria from JobPilot, searches the MCP servers of job platforms and adds what fits, see `openspec/changes/add-vacancy-search`. JobPilot has no collector of its own.
 
 ## MCP tools (prototype)
 
@@ -162,7 +162,7 @@ Plain Postgres is not enough: sign-in, `auth.uid()` and the roles behind RLS com
 
 ### Staging
 
-Staging is a separate Vercel project, not a preview deployment. On Hobby, custom environments are not available, previews are protected by a Vercel login by default, and cron runs only on production deployments. Claude needs a stable public address, and collection needs cron.
+Staging is a separate Vercel project, not a preview deployment. On Hobby, custom environments are not available, previews are protected by a Vercel login by default, and cron runs only on production deployments. Claude needs a stable public address.
 
 Each environment has its own database, auth settings, secrets and Claude connector. Real data is never copied to staging. The local users have a public password, so they exist only in `supabase/users.sql`; staging loads `supabase/data.sql` for two users that the maintainer creates.
 
