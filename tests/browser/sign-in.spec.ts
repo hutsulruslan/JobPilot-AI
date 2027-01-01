@@ -51,11 +51,12 @@ test("a changed form cannot name another return address", async ({ page }) => {
   await expect(page).toHaveURL("/");
 });
 
-test("John signs in, sees his own page and signs out", async ({ page }) => {
+test("John signs in, sees his own account and signs out", async ({ page }) => {
   await page.goto("/login");
   await signIn(page, password);
   await expect(page).toHaveURL("/");
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByText(email, { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/login");

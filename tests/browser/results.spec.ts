@@ -15,6 +15,7 @@ import { expect, test } from "./fixtures";
 
 const admin = connectAsAdmin();
 const wide = { width: 1280, height: 720 };
+const tablet = { width: 800, height: 720 };
 const phone = { width: 360, height: 740 };
 const inOneHour = () => new Date(Date.now() + 3_600_000);
 const oneMinuteAgo = () => new Date(Date.now() - 60_000);
@@ -88,11 +89,11 @@ test.describe("the list", () => {
 
     await expect(list(page).getByRole("heading", { level: 3 })).toHaveText(["Apply", "Consider", "Skip", "Not analyzed"]);
     const group = (name: string) => list(page).getByRole("region", { name });
-    await expect(group("Apply").getByRole("link")).toHaveText(["React DeveloperAcme Inc3 requirements supported, 2 gaps"]);
-    await expect(group("Consider").getByRole("link")).toHaveText(["Frontend Engineer1 requirement supported, 1 gap"]);
-    await expect(group("Skip").getByRole("link")).toHaveText(["Embedded EngineerNo requirement supported, no gaps"]);
+    await expect(group("Apply").getByRole("link")).toHaveText(["React DeveloperAcme Inc, added today3 supported, 2 gaps, 1 question"]);
+    await expect(group("Consider").getByRole("link")).toHaveText(["Frontend Engineeradded today1 supported, 1 gap"]);
+    await expect(group("Skip").getByRole("link")).toHaveText(["Embedded Engineeradded todayNone supported, no gaps"]);
     await expect(group("Not analyzed").getByRole("link")).toHaveCount(4);
-    for (const name of ["Waiting Developer Queued", "Claimed Developer Analyzing", "Dropped Developer Stalled", "Failed Developer Failed"]) {
+    for (const name of ["Waiting Developer added today Queued", "Claimed Developer added today Analyzing", "Dropped Developer added today Stalled", "Failed Developer added today Failed"]) {
       await expect(group("Not analyzed").getByRole("link", { name })).toBeVisible();
     }
 
@@ -170,7 +171,7 @@ test.describe("list beside the vacancy", () => {
   test("another vacancy opens beside the list, which keeps its place", async ({ page }) => {
     for (let index = 1; index <= 30; index++) await addVacancy(admin, user, { title: `Vacancy ${index}` });
     await signIn(page);
-    const column = page.getByRole("main").locator("> div").first();
+    const column = page.locator("[data-list]");
     const target = list(page).getByRole("link", { name: "Vacancy 5 " });
     await target.scrollIntoViewIfNeeded();
     const position = await column.evaluate((element) => element.scrollTop);
@@ -266,18 +267,25 @@ test.describe("one vacancy", () => {
     await signIn(page);
     await page.goto(`/vacancies/${id}`);
 
-    await expect(open(page)).toContainText("3 requirements supported, 1 gap.");
+    await expect(open(page)).toContainText("3 requirements supported, 1 gap, 1 question to ask.");
     const match = (requirement: string) =>
-      open(page).locator("ul > li").filter({ has: page.getByText(requirement, { exact: true }) });
+      open(page).locator("[data-matches] > li").filter({ has: page.getByText(requirement, { exact: true }) });
     const gone = "This evidence is no longer available.";
-    await expect(match("React").getByRole("listitem")).toHaveText(["Frontend Developer at Example Corp (skill)", "TypeScript (skill)"]);
+    await expect(match("React").getByRole("listitem")).toHaveText(["Frontend Developer at Example Corp", "TypeScript"]);
     await expect(match("React")).toContainText("Uses it now.");
     await expect(match("GraphQL").getByRole("listitem")).toHaveText([gone]);
-    await expect(match("Own projects").getByRole("listitem")).toHaveText([gone, "Frontend Developer at Example Corp (skill)"]);
+    await expect(match("Own projects").getByRole("listitem")).toHaveText([gone, "Frontend Developer at Example Corp"]);
 
-    const section = (name: string) => open(page).locator("section").filter({ has: page.getByRole("heading", { name }) });
-    await expect(section("Gaps").getByRole("listitem")).toHaveText(["Vue"]);
-    await expect(section("Open questions").getByRole("listitem")).toHaveText(["Is remote work possible?"]);
+    await expect(match("Vue").first()).toHaveText("VueGap. No confirmed fact was cited.");
+    await expect(open(page).getByRole("region", { name: "Worth asking the employer" }).getByRole("listitem")).toHaveText(["Is remote work possible?"]);
+    const considered = (name: string) => open(page).getByRole("list", { name }).getByRole("listitem");
+    await expect(considered("Matches, 3")).toHaveText([
+      "ReactFrontend Developer at Example Corp, TypeScript",
+      "GraphQLevidence that is no longer available",
+      "Own projectsevidence that is no longer available, Frontend Developer at Example Corp",
+    ]);
+    await expect(considered("Gaps, 1")).toHaveText(["Vue"]);
+    await expect(considered("Questions, 1")).toHaveText(["Is remote work possible?"]);
   });
 
   test("marks a fact that was edited after the run started", async ({ page }) => {
@@ -290,7 +298,7 @@ test.describe("one vacancy", () => {
     const match = { requirement: "React", explanation: "Uses it.", profile_item_ids: [...ids] };
     const id = await addVacancy(admin, user, { title: "Developer", analysis: { recommendation: "apply", matches: [match] } });
     const note = "This fact has changed since the analysis, so the explanation may not fit it any more.";
-    const facts = open(page).locator("ul > li").filter({ has: page.getByText("React", { exact: true }) }).getByRole("listitem");
+    const facts = open(page).locator("[data-matches] > li").filter({ has: page.getByText("React", { exact: true }) }).getByRole("listitem");
     await signIn(page);
     await page.goto(`/vacancies/${id}`);
     await expect(facts).toHaveCount(4);
@@ -310,10 +318,10 @@ test.describe("one vacancy", () => {
 
     await page.goto(`/vacancies/${id}`);
     await expect(facts).toHaveText([
-      `Edited later (skill)${note}`,
-      "Saved without changes (skill)",
+      `Edited later${note}`,
+      "Saved without changes",
       "This evidence is no longer available.",
-      "Untouched (skill)",
+      "Untouched",
     ]);
   });
 
@@ -347,12 +355,12 @@ test.describe("one vacancy", () => {
     const quote = open(page).getByRole("blockquote");
     expect(await quote.evaluate((element: HTMLElement) => element.innerText)).toBe(description);
     for (const start of ["Title", "Company", "Requirement", "Explanation", "Gap", "Question"]) {
-      await expect(open(page).getByText(`${start} ${attack}`, { exact: true })).toBeVisible();
+      await expect(open(page).getByText(`${start} ${attack}`, { exact: true }).first()).toBeVisible();
     }
     await expect(page.locator("main img, main b, main script")).toHaveCount(0);
     expect(await page.evaluate("window.injected")).toBeUndefined();
-    // The only link inside the vacancy is the one to its source.
-    await expect(open(page).getByRole("link")).toHaveText(["Open the vacancy at jobs.example.test"]);
+    // Besides the jump to the original, the only link inside the vacancy is the one to its source.
+    await expect(open(page).getByRole("link")).toHaveText(["Compare with the original", "Open the vacancy at jobs.example.test"]);
   });
 
   test("the source learns nothing about the page", async ({ page, context }) => {
@@ -477,9 +485,9 @@ test.describe("readable for everyone", () => {
     // The browser itself reports the status 404 of the last address.
     plainTest(`axe finds nothing, ${colorScheme}`, async ({ page }) => {
       plainTest.slow();
-      await page.emulateMedia({ colorScheme });
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       const check = async (address: string) => {
-        for (const size of [wide, phone]) {
+        for (const size of [wide, tablet, phone]) {
           await page.setViewportSize(size);
           await page.goto(address);
           const { violations } = await new AxeBuilder({ page }).analyze();
@@ -520,7 +528,7 @@ test.describe("readable for everyone", () => {
         await page.goto(address);
         // Also inside elements that scroll by themselves, such as the list.
         const overflowing = await page.evaluate(() =>
-          [document.documentElement, ...document.querySelectorAll("main, main div, main section, header")]
+          [document.documentElement, ...document.querySelectorAll("main, main div, main section")]
             .filter((element) => element.scrollWidth > element.clientWidth + 1 && element.clientWidth > 1)
             .map((element) => element.outerHTML.slice(0, 200)),
         );
@@ -549,12 +557,14 @@ test.describe("readable for everyone", () => {
 
     await tabTo("Skip the list");
     await page.keyboard.press("Enter");
+    await tabTo("Compare with the original");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Check it against the original" })).toBeInViewport();
     await tabTo("Show full text");
     await page.keyboard.press("Enter");
     await expect(page.getByText("Show less")).toBeVisible();
 
     await page.goto("/");
-    await tabTo("Sign out");
     await tabTo("Embedded Engineer");
     await page.keyboard.press("Enter");
     await expect(title(page, "Embedded Engineer")).toBeVisible();

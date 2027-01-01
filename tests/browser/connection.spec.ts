@@ -126,7 +126,7 @@ test("denying gives no access and tells the application", async ({ page }) => {
   // The same request cannot be used again, and nothing is connected.
   await page.goto(consent(requestId));
   await expect(page.getByRole("heading", { name: "Nothing was connected" })).toBeVisible();
-  await page.goto("/");
+  await page.goto("/connections");
   await expect(page.getByText("No application is connected.")).toBeVisible();
 });
 
@@ -183,23 +183,12 @@ test("an approved application needs a click to connect again, and can be disconn
   const { body: tokens } = await exchange(clientId, second.verifier, code);
   expect((await refresh(clientId, tokens.refresh_token)).status).toBe(200);
 
-  await page.goto("/");
+  await page.goto("/connections");
   await expect(page.getByText("Test application, connected on")).toBeVisible();
   await page.getByRole("button", { name: "Disconnect Test application" }).click();
   await expect(page.getByText("No application is connected.")).toBeVisible();
   expect(await admin`select id from auth.sessions where oauth_client_id = ${clientId}`).toEqual([]);
   expect((await refresh(clientId, tokens.refresh_token)).status).toBe(400);
-});
-
-test("an application can be disconnected beside any vacancy", async ({ page }) => {
-  const [vacancy] = await addVacancies(admin, user, 1);
-  await openRequest(page, (await startConnection(clientId)).requestId);
-  await page.getByRole("button", { name: "Approve" }).click();
-  await returned(page);
-
-  await page.goto(`/vacancies/${vacancy}`);
-  await page.getByRole("button", { name: "Disconnect Test application" }).click();
-  await expect(page.getByText("No application is connected.")).toBeVisible();
 });
 
 test.describe("without JavaScript", () => {

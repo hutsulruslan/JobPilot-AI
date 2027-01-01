@@ -25,9 +25,34 @@ export function groupVacancies(vacancies: ListedVacancy[]) {
   ].filter((group) => group.vacancies.length > 0);
 }
 
-export function countResults(matches: number, gaps: number) {
-  const supported = matches === 0 ? "No requirement" : matches === 1 ? "1 requirement" : `${matches} requirements`;
-  return `${supported} supported, ${gaps === 0 ? "no gaps" : gaps === 1 ? "1 gap" : `${gaps} gaps`}`;
+type Counted = { matches: unknown[]; gaps: unknown[]; uncertainties: unknown[] };
+
+const count = (items: unknown[], name: string, none: string) =>
+  items.length === 0 ? none : `${items.length} ${name}${items.length === 1 ? "" : "s"}`;
+
+/** For the page of a vacancy. */
+export function countResults({ matches, gaps, uncertainties }: Counted) {
+  const results = `${count(matches, "requirement", "No requirement")} supported, ${count(gaps, "gap", "no gaps")}`;
+  return uncertainties.length > 0 ? `${results}, ${count(uncertainties, "question", "")} to ask` : results;
+}
+
+/** The same for the narrow list. */
+export function countBriefly({ matches, gaps, uncertainties }: Counted) {
+  const results = `${matches.length || "None"} supported, ${count(gaps, "gap", "no gaps")}`;
+  return uncertainties.length > 0 ? `${results}, ${count(uncertainties, "question", "")}` : results;
+}
+
+const aDay = 24 * 60 * 60 * 1000;
+const midnight = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+/** A day in words, in the time zone of the browser. */
+export function nameDay(date: Date, now = new Date()) {
+  // Rounded, because a day can have 23 or 25 hours.
+  const days = Math.round((midnight(now) - midnight(date)) / aDay);
+  if (days === 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days > 1 && days < 7) return `${days} days ago`;
+  return `on ${date.toLocaleDateString("en-GB", { dateStyle: "medium" })}`;
 }
 
 /**
