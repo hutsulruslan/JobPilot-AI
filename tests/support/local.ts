@@ -100,10 +100,11 @@ export async function addRuns(admin: Admin, user: TestUser, count: number, start
     from generate_series(1, ${count}::integer) as n`;
 }
 
+/** Confirmed before every run of the tests, so an analysis that cites it does not call it changed. */
 export async function addProfileItem(admin: Admin, user: TestUser, title: string, confirmed = true) {
   const rows = await admin<{ id: string }[]>`
     insert into public.profile_items (user_id, kind, title, confirmed_at)
-    values (${user.id}, 'skill', ${title}, ${confirmed ? new Date() : null})
+    values (${user.id}, 'skill', ${title}, ${confirmed ? new Date("2025-12-01") : null})
     returning id`;
   return single(rows).id;
 }
@@ -163,14 +164,19 @@ export async function addRun(admin: Admin, user: TestUser, fields: RunFields = {
   return single(rows).id;
 }
 
-/**
- * Makes every read of this user's vacancies fail in the database, for this user only: the length of
- * the id is 36, so the policy divides by zero. Returns a function that ends it.
- */
-export async function breakReading(admin: Admin, user: TestUser) {
-  const policy = admin(`Test: reading fails for ${user.id.slice(0, 8)}`);
+/** Makes every read of this user's rows fail in the database. Returns a function that ends it. */
+export const breakReading = (admin: Admin, user: TestUser, table: "vacancies" | "profile_items" = "vacancies") =>
+  breakAccess(admin, user, table, "for select to authenticated using");
+
+/** The same for every change of this user's facts. Reading them still works. */
+export const breakSaving = (admin: Admin, user: TestUser) =>
+  breakAccess(admin, user, "profile_items", "for all to profile_writer using");
+
+/** For this user only: the length of the id is 36, so the policy divides by zero. */
+async function breakAccess(admin: Admin, user: TestUser, table: string, scope: string) {
+  const policy = admin(`Test: access fails for ${user.id.slice(0, 8)}`);
   await admin`
-    create policy ${policy} on public.vacancies as restrictive for select to authenticated
-    using (user_id <> ${admin.unsafe(`'${user.id}'`)} or 1 / (length(user_id::text) - 36) = 1)`;
-  return async () => void (await admin`drop policy if exists ${policy} on public.vacancies`);
+    create policy ${policy} on public.${admin(table)} as restrictive ${admin.unsafe(scope)}
+    (user_id <> ${admin.unsafe(`'${user.id}'`)} or 1 / (length(user_id::text) - 36) = 1)`;
+  return async () => void (await admin`drop policy if exists ${policy} on public.${admin(table)}`);
 }

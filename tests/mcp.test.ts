@@ -1,4 +1,4 @@
-import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import type { Client } from "@modelcontextprotocol/client";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "../src/app/api/mcp/route";
 import {
@@ -13,30 +13,14 @@ import {
   single,
   type TestUser,
 } from "./support/local";
+import { callTool, connectClient, endpoint } from "./support/mcp";
 
-// Calls the route handler directly, through a real MCP client. No running server needed.
-const endpoint = new URL("http://localhost:3000/api/mcp");
 const admin = connectAsAdmin();
 let user: TestUser;
 let other: TestUser;
 let client: Client;
 
-async function connectClient(token: string) {
-  const mcp = new Client({ name: "tests", version: "1.0.0" });
-  await mcp.connect(
-    new StreamableHTTPClientTransport(endpoint, {
-      requestInit: { headers: { Authorization: `Bearer ${token}` } },
-      fetch: async (input, init) => POST(new Request(input, init)),
-    }),
-  );
-  return mcp;
-}
-
-async function call(name: string, args: Record<string, unknown> = {}, mcp = client) {
-  const result = await mcp.callTool({ name, arguments: args });
-  const content = single(result.content as { text: string }[]);
-  return { isError: result.isError ?? false, body: JSON.parse(content.text) };
-}
+const call = (name: string, args: Record<string, unknown> = {}, mcp = client) => callTool(mcp, name, args);
 
 function analysis(runId: string, vacancyId: string, evidence?: string[]) {
   return {

@@ -11,13 +11,16 @@ begin
     raise exception 'Create john@example.test and jane@example.test first.';
   end if;
 
+  -- The facts are confirmed before the runs start. Otherwise the analyses below would say that their
+  -- evidence has changed since.
+
   -- John Doe: frontend developer.
   insert into public.profile_items (id, user_id, kind, title, details, started_on, ended_on, confirmed_at) values
-    ('a1000000-0000-4000-8000-000000000001', john, 'experience', 'Frontend Developer at Example Corp', 'Built the online store in Next.js and TypeScript. Reduced page load time by moving product pages to server rendering.', '2023-02-01', null, now()),
-    ('a1000000-0000-4000-8000-000000000002', john, 'experience', 'Junior Web Developer at Sample Studio', 'Built marketing sites with React and CSS.', '2021-06-01', '2023-01-31', now()),
-    ('a1000000-0000-4000-8000-000000000003', john, 'project', 'Open-source recipe planner', 'React application with a Postgres database and automated tests.', '2022-09-01', null, now()),
-    ('a1000000-0000-4000-8000-000000000004', john, 'skill', 'TypeScript', 'Daily use since 2021.', null, null, now()),
-    ('a1000000-0000-4000-8000-000000000005', john, 'language', 'English', 'Upper intermediate (B2).', null, null, now()),
+    ('a1000000-0000-4000-8000-000000000001', john, 'experience', 'Frontend Developer at Example Corp', 'Built the online store in Next.js and TypeScript. Reduced page load time by moving product pages to server rendering.', '2023-02-01', null, now() - interval '2 days'),
+    ('a1000000-0000-4000-8000-000000000002', john, 'experience', 'Junior Web Developer at Sample Studio', 'Built marketing sites with React and CSS.', '2021-06-01', '2023-01-31', now() - interval '2 days'),
+    ('a1000000-0000-4000-8000-000000000003', john, 'project', 'Open-source recipe planner', 'React application with a Postgres database and automated tests.', '2022-09-01', null, now() - interval '2 days'),
+    ('a1000000-0000-4000-8000-000000000004', john, 'skill', 'TypeScript', 'Daily use since 2021.', null, null, now() - interval '2 days'),
+    ('a1000000-0000-4000-8000-000000000005', john, 'language', 'English', 'Upper intermediate (B2).', null, null, now() - interval '2 days'),
     ('a1000000-0000-4000-8000-000000000006', john, 'skill', 'GraphQL', 'Not confirmed yet, so it must not be used as evidence.', null, null, null)
     on conflict do nothing;
 
@@ -44,8 +47,8 @@ begin
 
   -- Jane Doe: data analyst. Exists to prove that users cannot see each other's data.
   insert into public.profile_items (id, user_id, kind, title, details, started_on, ended_on, confirmed_at) values
-    ('b1000000-0000-4000-8000-000000000001', jane, 'experience', 'Data Analyst at Example Logistics', 'Reports and dashboards in SQL and Python.', '2020-03-01', null, now()),
-    ('b1000000-0000-4000-8000-000000000002', jane, 'skill', 'SQL', 'Daily use since 2019.', null, null, now())
+    ('b1000000-0000-4000-8000-000000000001', jane, 'experience', 'Data Analyst at Example Logistics', 'Reports and dashboards in SQL and Python.', '2020-03-01', null, now() - interval '2 days'),
+    ('b1000000-0000-4000-8000-000000000002', jane, 'skill', 'SQL', 'Daily use since 2019.', null, null, now() - interval '2 days')
     on conflict do nothing;
 
   insert into public.runs (id, user_id, trigger, status, claimed_count, analyzed_count, started_at, finished_at) values

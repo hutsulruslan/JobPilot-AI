@@ -88,11 +88,17 @@ isOneToOne: false
             "claim_vacancies":
 { Args: { "p_limit": number,"p_trigger": string }; Returns: Json
                            },
+"delete_profile_item":
+{ Args: { "p_id": string }; Returns: Json
+                           },
 "refuse_analysis":
 { Args: { "p_run_id": string,"p_vacancy_id": string }; Returns: number
                            },
 "save_analysis":
 { Args: { "p_gaps": Json,"p_matches": Json,"p_recommendation": string,"p_run_id": string,"p_uncertainties": Json,"p_vacancy_id": string }; Returns: Json
+                           },
+"save_profile_item":
+{ Args: { "p_details": string,"p_ended_on"?: string,"p_id"?: string,"p_kind": string,"p_started_on"?: string,"p_title": string }; Returns: Json
                            }
           }
           Enums: {

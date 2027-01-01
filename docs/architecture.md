@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-12-31. Implemented so far: sign-in, the data model and its isolation, the MCP server, the connection of Claude through OAuth, and the pages that show the results. Staging is running, and a scheduled run has completed on it.
+Last updated: 2027-01-01. Implemented so far: sign-in, the data model and its isolation, the MCP server, the connection of Claude through OAuth, the pages that show the results, and the pages where users manage their facts. Staging is running, and a scheduled run has completed on it.
 
 ## Overview
 
@@ -75,12 +75,14 @@ A refusal is a tool error with a code, the reason and one next step, so the mode
 
 | Table | Holds |
 | --- | --- |
-| `profile_items` | One confirmed fact per row: experience, project, skill, education, language |
+| `profile_items` | One fact per row: experience, project, skill, education, language; its period in whole months, and when the user confirmed it. Unconfirmed facts are not evidence |
 | `vacancies` | Title, company, description, source, URL, status, claim and its expiry, attempts, refused saves |
 | `analyses` | Matches with evidence, gaps, uncertainties, recommendation |
 | `runs` | Trigger, start and finish time, state, counts |
 
 All four have an owner and RLS. Claude reports the trigger type itself, so treat it as informational.
+
+Saving a fact confirms it. `confirmed_at` moves only when the content changed or the fact was unconfirmed, so a value later than the start of a run means that the fact was edited since. The page of a vacancy compares the two and says so beside the evidence; the old text is not kept.
 
 Isolation has three parts:
 
@@ -88,20 +90,22 @@ Isolation has three parts:
 - **RLS policies** decide which rows are visible and writable.
 - **Foreign keys include the owner**, for example `(vacancy_id, user_id)`. Foreign key checks ignore RLS, so without this an analysis could point to another user's vacancy.
 
-Everything in a browser is public, including the publishable key and the user's own token, so users can always call the database API directly. The only way to write is therefore through three Postgres functions that enforce the rules themselves: `claim_vacancies`, `save_analysis` and `refuse_analysis`. Each succeeds or fails as a whole.
+Everything in a browser is public, including the publishable key and the user's own token, so users can always call the database API directly. The only way to write is therefore through five Postgres functions that enforce the rules themselves: `claim_vacancies`, `save_analysis` and `refuse_analysis` for analyses, `save_profile_item` and `delete_profile_item` for facts. Each succeeds or fails as a whole.
 
-The functions are `security definer` and belong to the role `analysis_writer`. It cannot log in and does not bypass RLS, so a forgotten filter cannot reach another user's rows. The usual owner, `postgres`, does bypass RLS and must never own such a function. The role reads what the user can read and may write:
+The functions are `security definer` and belong to two roles, `analysis_writer` and `profile_writer`. Neither can log in or bypass RLS, so a forgotten filter cannot reach another user's rows. The usual owner, `postgres`, does bypass RLS and must never own such a function. Both roles read what the user can read and may write:
 
-| Table | `analysis_writer` may write |
-| --- | --- |
-| `runs` | Insert a run; update its status, counts of analyzed and failed vacancies, and finish time |
-| `vacancies` | Update the status, claim, attempts and refused saves |
-| `analyses` | Insert only |
-| `profile_items` | Nothing |
+| Table | `analysis_writer` | `profile_writer` |
+| --- | --- | --- |
+| `runs` | Insert a run; update its status, counts of analyzed and failed vacancies, and finish time | Nothing |
+| `vacancies` | Update the status, claim, attempts and refused saves | Nothing |
+| `analyses` | Insert only | Nothing |
+| `profile_items` | Nothing | Insert, update the content and confirmation, delete |
 
-It cannot delete anything. Only signed-in users can call the functions, which take the user from the token, never from an argument.
+There are two roles so that a mistake in the code that handles text influenced by vacancies cannot change the evidence it is checked against. Nothing but facts can be deleted. Only signed-in users can call the functions, which take the user from the token, never from an argument.
 
-`tests/rls.test.ts` checks reading and refused writes through the public API, as two different users. `tests/writer-role.test.ts` checks the limits of the role and of every `security definer` function, `tests/analysis-run.test.ts` covers the functions, also when called directly with invalid data, and `tests/mcp.test.ts` calls the tools through a real MCP client.
+**Connected applications cannot change facts.** Claude's token can call the database past the MCP tools, so the absence of a tool is not enough. Supabase Auth adds the claim `client_id` to every token of an application, also a renewed one, and never to a website session. Both profile functions refuse a token with this claim, and the write policies of `profile_writer` refuse it again.
+
+`tests/rls.test.ts` checks reading and refused writes through the public API, as two different users. `tests/writer-role.test.ts` checks the limits of both roles and of every `security definer` function, `tests/analysis-run.test.ts` and `tests/profile.test.ts` cover the functions, also when called directly with invalid data or with the token of an application, and `tests/mcp.test.ts` calls the tools through a real MCP client.
 
 ## Access
 
