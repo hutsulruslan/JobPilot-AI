@@ -144,7 +144,7 @@ Sign-in runs on the server, so Supabase sees Vercel's address instead of the vis
 | Staging | Vercel project `staging` | Free project 1 | Fictional |
 | Production | Vercel project `production` | Free project 2 | Real |
 
-Production is created just before the first real use. The prototype needs only local and staging.
+Production is created just before the first real use, in milestone 2, step 6. Until then there are only local and staging.
 
 ### Local
 
@@ -205,6 +205,6 @@ Checked on 2026-12-28 against documentation, not yet in practice.
 | Vercel custom environments need Pro; by default previews are protected and production domains are public | [Environments](https://vercel.com/docs/deployments/environments), [Protection](https://vercel.com/docs/deployment-protection) |
 | Supabase Free allows two active projects, includes the OAuth server, and pauses projects after a week of inactivity | [Pricing](https://supabase.com/pricing), [OAuth server](https://supabase.com/docs/guides/auth/oauth-server) |
 | `supabase start` runs all services by default and needs a Docker-compatible runtime | [CLI reference](https://supabase.com/docs/reference/cli/supabase-start), [Local development](https://supabase.com/docs/guides/local-development) |
-| Djinni serves a public RSS feed that can be filtered by technology | [Feed](https://djinni.co/jobs/rss/), fetched directly |
+| Djinni serves a public RSS feed with full descriptions and no company field; unfiltered it held 100 vacancies. `?primary_keyword=JavaScript` filters it | [Feed](https://djinni.co/jobs/rss/), fetched directly on 2027-01-01 |
 
 Still to confirm in step 3 of the prototype: linking one repository to two Vercel projects, each with its own production branch.
