@@ -68,5 +68,5 @@ Automatic applications or outreach, billing, teams and roles, several job platfo
 
 ## Open questions
 
-- Does Djinni allow this use of the RSS feed? Its [terms](https://djinni.co/pricing) do not mention the feed or the reuse of vacancies, and `robots.txt` does not block it (checked 2027-01-01). That is not a permission, so the maintainer asks their support.
+- Does Djinni allow this use of the RSS feed? Its [terms](https://djinni.co/terms-of-use) do not mention the feed or the reuse of vacancies, and `robots.txt` does not block it (checked 2027-01-01). Djinni also has its own MCP server for assistants, which could replace the feed. The maintainer asked their support on 2027-01-01 whether vacancies may be stored in JobPilot.
 - Which other assistants can be supported? Only Claude is targeted for now.

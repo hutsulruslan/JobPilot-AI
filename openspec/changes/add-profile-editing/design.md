@@ -34,6 +34,8 @@ The policies for `profile_writer` require that the row belongs to the user and t
 
 *Alternative:* rely on the absence of an MCP tool. That protects against the model, but not against someone who has the token.
 
+The policy for reading hides unconfirmed facts from such a token, so that the sentence on the profile page is true and not only a property of `get_profile`.
+
 In step 2 Claude will propose facts. That needs its own function, which can only add unconfirmed ones. This change does not prepare it.
 
 ### 3. Two functions: save and delete

@@ -5,7 +5,7 @@
 - [x] 1.1 Add a migration with `profile_writer`, its grants and policies, `save_profile_item` and `delete_profile_item`; `supabase db reset` succeeds, the advisors report no issues, the types are regenerated
 - [x] 1.2 Extend `tests/writer-role.test.ts` to both roles: no special powers, exact writable columns, delete only on `profile_items` and only for `profile_writer`, each function owned by the role it belongs to, unfiltered updates and deletes reach only the user's rows
 - [x] 1.3 Test the functions directly: add, edit, confirm, save without changes, delete, foreign and unknown id with the same answer, each limit and one step over it, periods, the 101st fact; direct table writes stay refused in `tests/rls.test.ts`
-- [x] 1.4 Test with a real application token, first and renewed: every change is refused, `get_profile` still works
+- [x] 1.4 Test with a real application token, first and renewed: every change is refused, only confirmed facts can be read, `get_profile` still works
 - [x] 1.5 Set an earlier confirmation time for the facts in `supabase/data.sql`; existing tests pass
 - [x] 1.6 Update the data model and isolation sections of `docs/architecture.md`; they match the spec
 

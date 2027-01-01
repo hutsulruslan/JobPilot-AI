@@ -31,6 +31,14 @@ create policy "Users delete their own profile items on the website" on public.pr
   for delete to profile_writer
   using ((select auth.uid()) = user_id and not ((select auth.jwt()) ? 'client_id'));
 
+-- Facts that the user has not confirmed are for the website only. get_profile leaves them out, and this
+-- does the same for an application that reads the table past the MCP tools.
+alter policy "Users read their own profile items" on public.profile_items
+  using (
+    (select auth.uid()) = user_id
+    and (confirmed_at is not null or not ((select auth.jwt()) ? 'client_id'))
+  );
+
 -- Adds a fact, or replaces the content of the one with p_id. Both confirm it.
 -- Results: saved (with the id), not_found, limit_reached.
 -- The rules are those of factInput in src/lib/profile/schema.ts. Keep both in step.

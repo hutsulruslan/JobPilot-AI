@@ -33,3 +33,14 @@ The database SHALL refuse every change to profile items that is made with a toke
 #### Scenario: Reading still works
 - **WHEN** a connected assistant calls `get_profile`
 - **THEN** it receives the confirmed facts as before
+
+### Requirement: Connected applications read confirmed facts only
+The database SHALL hide unconfirmed profile items from a token issued to a connected application, whichever way it reads them.
+
+#### Scenario: Assistant reads the table directly
+- **WHEN** someone uses the token of a connected assistant to read the user's facts through the database API
+- **THEN** only the confirmed ones are returned
+
+#### Scenario: Website
+- **WHEN** the signed-in user opens their profile
+- **THEN** they see unconfirmed facts too

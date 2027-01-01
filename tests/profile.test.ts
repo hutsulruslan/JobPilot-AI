@@ -267,6 +267,11 @@ describe("a connected application", () => {
       }
       expect(await stored()).toEqual(before);
 
+      const readable = await fetch(`${url}/rest/v1/profile_items?select=id`, {
+        headers: { apikey: publishableKey, Authorization: `Bearer ${token}` },
+      });
+      expect(await readable.json()).toEqual([{ id }]);
+
       const mcp = await connectClient(token);
       const { body } = await callTool(mcp, "get_profile");
       expect(body.items.map((item: { id: string }) => item.id)).toEqual([id]);

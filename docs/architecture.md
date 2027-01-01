@@ -103,7 +103,7 @@ The functions are `security definer` and belong to two roles, `analysis_writer` 
 
 There are two roles so that a mistake in the code that handles text influenced by vacancies cannot change the evidence it is checked against. Nothing but facts can be deleted. Only signed-in users can call the functions, which take the user from the token, never from an argument.
 
-**Connected applications cannot change facts.** Claude's token can call the database past the MCP tools, so the absence of a tool is not enough. Supabase Auth adds the claim `client_id` to every token of an application, also a renewed one, and never to a website session. Both profile functions refuse a token with this claim, and the write policies of `profile_writer` refuse it again.
+**Connected applications cannot change facts.** Claude's token can call the database past the MCP tools, so the absence of a tool is not enough. Supabase Auth adds the claim `client_id` to every token of an application, also a renewed one, and never to a website session. Both profile functions refuse a token with this claim, and the write policies of `profile_writer` refuse it again. The policy for reading shows such a token confirmed facts only.
 
 `tests/rls.test.ts` checks reading and refused writes through the public API, as two different users. `tests/writer-role.test.ts` checks the limits of both roles and of every `security definer` function, `tests/analysis-run.test.ts` and `tests/profile.test.ts` cover the functions, also when called directly with invalid data or with the token of an application, and `tests/mcp.test.ts` calls the tools through a real MCP client.
 
@@ -131,7 +131,7 @@ Claude → /api/mcp                  401 with a pointer to the discovery documen
 - **Approval is a click, always.** For an application that was approved before, Auth issues a code as soon as the page asks about the request. JobPilot does not forward it by itself, because someone else could have sent the link. The user has to continue.
 - **The public address is configuration.** The discovery document takes it from Vercel's system variables, never from the Host header.
 - **Sign-in carries an id, not an address.** The page remembers only which request is waiting, so a link cannot send the user elsewhere.
-- **A token is a full session for data, not for the account.** It can read everything the user can, also past the MCP tools. Auth refuses it on every endpoint that changes the account, approves applications or manages connections, tested with Auth v2.200.0 in `tests/account-access.test.ts`.
+- **A token is a full session for data, not for the account.** It can read everything the user can except unconfirmed facts, also past the MCP tools. Auth refuses it on every endpoint that changes the account, approves applications or manages connections, tested with Auth v2.200.0 in `tests/account-access.test.ts`.
 - **Disconnecting** ends the renewal at once. A token that was already issued works until it expires, at most one hour.
 
 ### Page protection
