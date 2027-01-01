@@ -45,7 +45,7 @@ async function addFacts() {
 }
 
 test.describe("the list", () => {
-  test("shows the unconfirmed facts first and the others by kind", async ({ page }) => {
+  test("shows the unconfirmed facts apart and the others by kind", async ({ page }) => {
     await addFacts();
     const stranger = await createUser(admin);
     await addProfileItem(admin, stranger, "Skill of a stranger");
@@ -55,14 +55,18 @@ test.describe("the list", () => {
 
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { level: 2 })).toHaveText([
-      "Not confirmed", "Experience", "Projects", "Skills", "Education", "Languages",
+      "Not confirmed", "Confirmed",
     ]);
-    await expect(main.getByRole("heading", { level: 3 })).toHaveText([
-      "GraphQL server", "Developer at Example Corp", "Junior Developer at Sample Studio", "Recipe planner", "TypeScript",
+    await expect(group(page, "Confirmed").getByRole("heading", { level: 3 })).toHaveText([
+      "Experience", "Projects", "Skills", "Education", "Languages",
+    ]);
+    await expect(group(page, "Not confirmed").getByRole("heading", { level: 3 })).toHaveText(["GraphQL server"]);
+    await expect(main.getByRole("heading", { level: 4 })).toHaveText([
+      "Developer at Example Corp", "Junior Developer at Sample Studio", "Recipe planner", "TypeScript",
       "Example University", "English",
     ]);
-    await expect(group(page, "Not confirmed").getByRole("listitem")).toContainText("Project, Mar 2024 to present");
-    await expect(group(page, "Experience").getByRole("listitem")).toContainText([/Feb 2023 to present/, /Jun 2021 to Jan 2023/]);
+    await expect(group(page, "Not confirmed").getByRole("listitem")).toContainText("Project, Mar 2024 to now");
+    await expect(group(page, "Experience").getByRole("listitem")).toContainText([/Feb 2023 to now/, /Jun 2021 to Jan 2023/]);
     await expect(main).toContainText("Connected assistants read confirmed facts only");
     await expect(page.getByText("Skill of a stranger")).toHaveCount(0);
 
@@ -71,10 +75,29 @@ test.describe("the list", () => {
     await deleteUser(admin, stranger);
   });
 
+  test("the unconfirmed facts stand beside the others, and before them on a narrow screen", async ({ page }) => {
+    await addFacts();
+    await open(page, "/profile");
+    const box = async (name: string) => (await group(page, name).boundingBox())!;
+    await page.setViewportSize({ width: 1280, height: 720 });
+    let [confirmed, unconfirmed] = [await box("Confirmed"), await box("Not confirmed")];
+    expect(unconfirmed.y).toBe(confirmed.y);
+    expect(unconfirmed.x).toBeGreaterThan(confirmed.x + confirmed.width);
+    await page.setViewportSize({ width: 800, height: 720 });
+    [confirmed, unconfirmed] = [await box("Confirmed"), await box("Not confirmed")];
+    expect(unconfirmed.y + unconfirmed.height).toBeLessThan(confirmed.y);
+
+    await admin`delete from public.profile_items where user_id = ${user.id} and confirmed_at is null`;
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.reload();
+    const main = (await page.getByRole("main").boundingBox())!;
+    expect((await box("Confirmed")).width).toBe(main.width - 64);
+  });
+
   test("an empty profile says what it is for and offers the first fact", async ({ page }) => {
     await open(page, "/profile");
     await expect(page.getByText("Vacancies cannot be analyzed without confirmed facts.")).toBeVisible();
-    await page.getByRole("link", { name: "Add the first fact" }).click();
+    await page.getByRole("link", { name: "Add a fact" }).click();
     await expect(page).toHaveURL("/profile/new");
   });
 
@@ -85,7 +108,7 @@ test.describe("the list", () => {
     // Meanwhile the stored text changes.
     await admin`update public.profile_items set title = 'Other', details = 'Other', started_on = null where user_id = ${user.id}`;
     await page.getByRole("button", { name: "Confirm GraphQL server" }).click();
-    await expect(group(page, "Projects").getByRole("heading", { level: 3 })).toHaveText(["GraphQL server"]);
+    await expect(group(page, "Projects").getByRole("heading", { level: 4 })).toHaveText(["GraphQL server"]);
     await expect(group(page, "Not confirmed")).toHaveCount(0);
     expect(await stored()).toEqual([
       { kind: "project", title: "GraphQL server", details: "First line.\nSecond line.", started_on: "2024-03-01", ended_on: null, confirmed: true },
@@ -114,7 +137,7 @@ test.describe("the form", () => {
     await page.getByLabel("Start month").fill("2023-02");
     await save(page);
     await expect(page).toHaveURL(/\/profile#fact-/);
-    await expect(group(page, "Experience").getByRole("listitem")).toContainText("Feb 2023 to present");
+    await expect(group(page, "Experience").getByRole("listitem")).toContainText("Feb 2023 to now");
     expect(await stored()).toEqual([
       { kind: "experience", title: "Developer at Example Corp", details: "Online store.\nNext.js.", started_on: "2023-02-01", ended_on: null, confirmed: true },
     ]);
@@ -276,7 +299,7 @@ test.describe("deleting", () => {
     await opener.click();
     await dialog.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(page).toHaveURL("/profile");
-    await expect(group(page, "Skills").getByRole("heading", { level: 3 })).toHaveText(["TypeScript"]);
+    await expect(group(page, "Skills").getByRole("heading", { level: 4 })).toHaveText(["TypeScript"]);
     expect(await stored()).toMatchObject([{ title: "TypeScript" }]);
   });
 
@@ -318,7 +341,8 @@ plainTest("foreign, unknown and malformed addresses get the same answer", async 
     const response = await page.goto(`/profile/${id}`);
     expect(response?.status()).toBe(404);
     expect(await response?.text()).not.toContain("stranger");
-    expect(await page.locator("body").innerText()).toBe("JobPilot AI\nPage not found\nGo to the home page");
+    expect(await page.getByRole("main").innerText()).toBe("Page not found\n\nGo to the home page");
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(4);
   }
   await deleteUser(admin, stranger);
 });
@@ -369,7 +393,7 @@ test.describe("usable for everyone", () => {
   for (const colorScheme of ["dark", "light"] as const) {
     test(`axe finds nothing and nothing scrolls sideways, ${colorScheme}`, async ({ page }) => {
       test.slow();
-      await page.emulateMedia({ colorScheme });
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       const check = async (state: string) => {
         for (const size of sizes) {
           await page.setViewportSize(size);
@@ -421,7 +445,7 @@ test.describe("usable for everyone", () => {
       throw new Error(`Tab never reached ${target}`);
     };
 
-    await tabTo(page.getByRole("link", { name: "Add the first fact" }));
+    await tabTo(page.getByRole("link", { name: "Add a fact" }));
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL("/profile/new");
     await tabTo(page.getByLabel("Kind"));

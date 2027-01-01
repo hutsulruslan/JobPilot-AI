@@ -79,7 +79,7 @@ export default async function ConsentPage({ searchParams }: PageProps<"/oauth/co
           <li>change your email or password</li>
         </ul>
       </section>
-      <p>Approve only if you started this connection yourself. You can disconnect it later on the home page.</p>
+      <p>Approve only if you started this connection yourself. You can disconnect it later on the Connections page.</p>
       <DecisionForm requestId={requestId} />
     </SimplePage>
   );

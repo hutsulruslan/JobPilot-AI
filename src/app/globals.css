@@ -5,6 +5,7 @@
   --font-sans: var(--font-geist), system-ui, sans-serif;
 
   --color-canvas: light-dark(#fbfbfa, #0f0f10);
+  --color-sidebar: light-dark(#f3f3f1, #0a0a0b);
   --color-surface: light-dark(#f1f1ef, #171719);
   --color-raised: light-dark(#e5e5e2, #212124);
   --color-quote: light-dark(#ffffff, #050506);
@@ -12,6 +13,7 @@
   --color-control: light-dark(#7b7b82, #74747d);
   --color-ink: light-dark(#17171a, #f4f4f5);
   --color-muted: light-dark(#56565d, #a5a5ad);
+  --color-thread: light-dark(#7b7b82, #77777f);
   --color-apply: light-dark(#0a6540, #55c98f);
   --color-consider: light-dark(#744800, #e3b655);
   --color-skip: light-dark(#505057, #b3b3bb);
@@ -19,25 +21,92 @@
 
   --text-title: 1.75rem;
   --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.015em;
   --text-heading: 1.125rem;
   --text-heading--line-height: 1.3;
   --text-body: 0.9375rem;
   --text-body--line-height: 1.5;
+  --text-node: 0.875rem;
+  --text-node--line-height: 1.45;
   --text-small: 0.8125rem;
   --text-small--line-height: 1.5;
 
   --radius-control: 10px;
   --radius-card: 14px;
+  --radius-dialog: 18px;
 
   --shadow-float: 0 16px 48px light-dark(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.6));
 
-  /* From this width the list stands beside the vacancy. */
+  /* The menu moves from the bottom to the side, two columns fit, the list stands beside the vacancy,
+     and the menu has room for names. */
+  --breakpoint-icons: 700px;
+  --breakpoint-columns: 860px;
   --breakpoint-wide: 1000px;
+  --breakpoint-names: 1140px;
+
+  --duration-quick: 140ms;
+  --duration-base: 240ms;
+  --duration-thread: 520ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --default-transition-duration: var(--duration-quick);
+
+  --animate-appear: appear var(--duration-base) var(--ease-out) both;
+  --animate-draw: draw var(--duration-thread) var(--ease-out) both;
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+  /* For paths with pathLength="1". */
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+}
+
+/* No motion: chosen in the settings, or asked for by the device and not overruled there. */
+@custom-variant still {
+  html[data-motion="off"] & {
+    @slot;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html:not([data-motion="on"]) & {
+      @slot;
+    }
+  }
 }
 
 @layer base {
   html {
     color-scheme: light dark;
+  }
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  * {
+    @variant still {
+      &,
+      &::before,
+      &::after,
+      &::backdrop {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  }
+
+  @variant max-icons {
+    :root {
+      --text-title: 1.5625rem;
+      /* The menu covers the bottom, so the browser must not scroll the focus under it. */
+      scroll-padding-bottom: 5rem;
+    }
   }
 
   body {
@@ -63,10 +132,46 @@
     outline: 2px solid var(--color-ink);
     outline-offset: 2px;
   }
+
+  /* Scrollbars inside the page: thin, without a track, stronger only under the pointer. */
+  body ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  body ::-webkit-scrollbar-thumb {
+    background: var(--color-raised);
+    border-radius: 3px;
+  }
+  body :hover::-webkit-scrollbar-thumb {
+    background: var(--color-line);
+  }
+  body ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-control);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    body * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--color-line) transparent;
+    }
+  }
 }
 
 /* Text that a stranger or a model wrote. Shown as it is, without ligatures that could disguise it. */
 @utility outside-text {
   font-variant-ligatures: none;
   white-space: pre-wrap;
+}
+
+@utility card {
+  @apply flex flex-col gap-3 rounded-card bg-surface p-4.5;
+}
+
+/* The main thing and what stands beside it. One column until there is room. */
+@utility beside {
+  @apply grid items-start gap-3 columns:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)];
+}
+
+/* Visible only while it has the focus. */
+@utility skip-link {
+  @apply sr-only focus:not-sr-only focus:fixed focus:top-2.5 focus:left-4 focus:z-30 focus:px-4;
 }

@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { z } from "zod";
+import { kinds } from "@/lib/profile/schema";
 import { createClient } from "@/lib/supabase/server";
 
 // Reads with the session of the signed-in user. There is no user filter on purpose: RLS decides
@@ -9,14 +10,22 @@ import { createClient } from "@/lib/supabase/server";
 const recommendation = z.enum(["apply", "consider", "skip"]);
 const status = z.enum(["queued", "analyzing", "done", "failed"]);
 
+const trigger = z.enum(["manual", "scheduled"]);
+
 const listedVacancy = z.object({
   id: z.string(),
   title: z.string(),
   company: z.string(),
   status,
   claim_expires_at: z.string().nullable(),
+  created_at: z.string(),
   analyses: z
-    .object({ recommendation, matches: z.array(z.unknown()), gaps: z.array(z.unknown()) })
+    .object({
+      recommendation,
+      matches: z.array(z.unknown()),
+      gaps: z.array(z.unknown()),
+      uncertainties: z.array(z.unknown()),
+    })
     .nullable(),
 });
 
@@ -34,7 +43,7 @@ const fullVacancy = z.object({
     .object({
       recommendation,
       created_at: z.string(),
-      runs: z.object({ started_at: z.string() }),
+      runs: z.object({ started_at: z.string(), trigger }),
       matches: z.array(
         z.object({ requirement: z.string(), explanation: z.string(), profile_item_ids: z.array(z.string()) }),
       ),
@@ -45,7 +54,7 @@ const fullVacancy = z.object({
 });
 
 const run = z.object({
-  trigger: z.enum(["manual", "scheduled"]),
+  trigger,
   status: z.enum(["running", "completed", "failed"]),
   claimed_count: z.number(),
   analyzed_count: z.number(),
@@ -54,15 +63,25 @@ const run = z.object({
   vacancies: z.array(z.object({ claim_expires_at: z.string() })),
 });
 
+const confirmedFact = z.object({
+  id: z.string(),
+  kind: z.enum(kinds),
+  title: z.string(),
+  started_on: z.string().nullable(),
+  ended_on: z.string().nullable(),
+  confirmed_at: z.string(),
+});
+
 export type ListedVacancy = z.infer<typeof listedVacancy>;
 export type FullVacancy = z.infer<typeof fullVacancy>;
+export type ConfirmedFact = z.infer<typeof confirmedFact>;
 export type Run = z.infer<typeof run>;
 
 export const readVacancies = cache(async () => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("vacancies")
-    .select("id, title, company, status, claim_expires_at, analyses(recommendation, matches, gaps)")
+    .select("id, title, company, status, claim_expires_at, created_at, analyses(recommendation, matches, gaps, uncertainties)")
     .order("created_at", { ascending: false })
     .order("id")
     // shortcut: shows the newest 1000, the most that the API returns; add pages with the filters.
@@ -79,7 +98,7 @@ export const readVacancy = cache(async (id: string) => {
   const { data, error } = await supabase
     .from("vacancies")
     .select(
-      "id, title, company, description, url, status, claim_expires_at, attempts, refused_saves, analyses(recommendation, created_at, runs(started_at), matches, gaps, uncertainties)",
+      "id, title, company, description, url, status, claim_expires_at, attempts, refused_saves, analyses(recommendation, created_at, runs(started_at, trigger), matches, gaps, uncertainties)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -94,10 +113,10 @@ export async function readConfirmedFacts() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("profile_items")
-    .select("id, kind, title, confirmed_at")
+    .select("id, kind, title, started_on, ended_on, confirmed_at")
     .not("confirmed_at", "is", null);
   if (error) throw new Error("Could not read the profile", { cause: error });
-  return new Map(data.map((item) => [item.id, item]));
+  return new Map(z.array(confirmedFact).parse(data).map((item) => [item.id, item]));
 }
 
 export async function readLatestRun() {

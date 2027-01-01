@@ -43,6 +43,6 @@ export async function disconnect(_previous: ActionState, formData: FormData): Pr
     return { message: "The application is still connected. Try again later." };
   }
 
-  revalidatePath("/");
+  revalidatePath("/connections");
   return null;
 }
