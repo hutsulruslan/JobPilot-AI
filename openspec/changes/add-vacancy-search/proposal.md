@@ -13,6 +13,9 @@ Job platforms now offer MCP servers, so the user's Claude can search them direct
 - Claude adds at most 5 vacancies per search, chosen as the most promising ones. That is as many as one analysis run takes, so the queue does not grow.
 - The same vacancy is stored once, also when it comes from two sources or with another tracking address.
 - The site shows when Claude searched last and how many vacancies it added, also when there were none.
+- A vacancy keeps its place and its pay when the source names them. The site shows them, and the analysis receives them.
+- The text of a vacancy is shown without its formatting tags.
+- Disconnecting an application asks for confirmation first, as in the approved mockup.
 - A vacancy with invisible characters shows a warning, because these can hide text from the user that Claude reads.
 - The setup guide describes two daily tasks: the search, connected to JobPilot and Jobicy, and the analysis, connected to JobPilot only.
 
@@ -28,7 +31,8 @@ Not included: other sources than Jobicy, the user's decision about each vacancy 
 
 - `mcp-access`: five tools instead of three, and guidance for the search.
 - `data-access`: the new tables and the rules for writing to them.
-- `analysis-results`: the latest search and the warning about invisible characters.
+- `analysis-results`: the latest search, place and pay, readable text, and the warning about invisible characters.
+- `claude-connection`: disconnecting takes two steps.
 
 ## Impact
 

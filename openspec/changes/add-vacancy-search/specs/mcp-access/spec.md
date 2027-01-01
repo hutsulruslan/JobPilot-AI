@@ -22,6 +22,13 @@ The system SHALL tell a connecting client in which order to use the tools for a 
 
 ## ADDED Requirements
 
+### Requirement: The analysis knows place and pay
+`get_pending_vacancies` SHALL return the place and the pay of a vacancy, when they are known, in the fields marked as untrusted.
+
+#### Scenario: Vacancy with a place
+- **WHEN** an assistant claims a vacancy that has a place and no pay
+- **THEN** it receives the place as untrusted content, and no value for the pay
+
 ### Requirement: Search and profile stay apart
 The guidance SHALL tell the client not to read the profile during a search, to send job sources nothing but search terms from the criteria, to use only tools of a source that read, and to copy the text of a vacancy completely and unchanged.
 

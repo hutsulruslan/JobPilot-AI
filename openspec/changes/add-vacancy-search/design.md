@@ -66,6 +66,18 @@ The assistant's word about the source would be a claim. The host of the address 
 
 A pure function looks for Unicode tag characters, direction controls, zero-width characters outside emoji and scripts that need them, and other format characters. Nothing is removed: the stored text is what Claude read. The warning also covers vacancies that are already stored.
 
+### 9. Place and pay are texts from the source
+
+Two optional short texts, copied as the source writes them, for example "Remote, EMEA" or "$60,000-80,000 a year". They are untrusted like the rest of a vacancy. The trial showed why they matter: many remote vacancies are limited to one region, and sources often name it outside the text.
+
+*Alternative:* separate fields for country, currency and amounts. They allow filters, but Claude would have to interpret what the source says, and a wrong number looks like a fact. Filters are not planned in this milestone.
+
+### 10. Only harmless tags disappear
+
+Sources deliver texts as HTML. The page hides known formatting tags without attributes and decodes entities. Comments, tags with attributes and unknown tags stay visible as text, because they can carry words that Claude reads. Hiding them would hide an instruction from the user. The stored text stays unchanged, and the page never renders HTML from a vacancy.
+
+*Alternative:* render sanitized HTML. It looks better, but needs a new dependency and a list of rules that must never be wrong.
+
 ## Risks / Trade-offs
 
 - [A search result contains a hidden instruction] → Jobicy's tools only read. The worst results are a bad vacancy in the list or facts read against the guidance and sent as a search term. Tested with a prepared vacancy that asks for both.
