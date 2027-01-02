@@ -21,9 +21,9 @@
 
 ## 5. Trial with an agent
 
-- [ ] 5.1 Run two searches locally with a real Claude agent, fictional criteria, Djinni and Jobicy; record what was added and left out from each source, the number of requests and the usage
-- [ ] 5.2 Compare the stored texts with the feed; they are identical
-- [ ] 5.3 Delete the real vacancies from the local database
+- [x] 5.1 Run two searches locally with a real Claude agent, fictional criteria, Djinni and Jobicy; record what was added and left out from each source, the number of requests and the usage
+- [x] 5.2 Compare the stored texts with the feed; they are identical
+- [x] 5.3 Delete the real vacancies from the local database
 
 ## 6. Integration
 

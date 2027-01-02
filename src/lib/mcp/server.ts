@@ -24,7 +24,7 @@ const instructions = `JobPilot stores the user's career profile, what they are l
 
 One search, when the user asks for new vacancies:
 1. Call start_search once. It returns the criteria and the known vacancies.
-2. Search each job source that you have, or only those that the user names. Djinni, a platform for IT jobs mostly for people in Ukraine, is searched with search_djinni, without another connection. Other sources, such as Jobicy, have tools of their own, if the user connected them. Use the filters of a source, above all for the place: that leaves out most unsuitable results before you read them. If a source cannot be read, go on without it.
+2. Search each job source that you have, or only those that the user names. Djinni, a platform for IT jobs mostly for people in Ukraine, is searched with search_djinni, without another connection. If you do not have that tool, the user has switched Djinni off. Other sources, such as Jobicy, have tools of their own, if the user connected them. Use the filters of a source, above all for the place: that leaves out most unsuitable results before you read them. If a source cannot be read, go on without it.
 3. Leave out known vacancies and those that clearly break the criteria: wrong role, a place the user cannot work from, or something to avoid. Unknown pay is no reason to leave one out. The same vacancy can be at two sources: take it once.
 4. Choose at most 5 from all sources together, the most promising first. Fewer is fine, and none is a good result.
 5. For each one, read the full text at its source, at Djinni with read_djinni_vacancy, and call add_vacancy once.
