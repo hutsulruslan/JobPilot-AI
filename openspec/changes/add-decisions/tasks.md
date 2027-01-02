@@ -12,7 +12,7 @@
 
 ## 3. MCP
 
-- [ ] 3.1 Return decisions from `start_search` and update the guidance and the search prompt; tests through a real MCP client cover decisions, none, and that reasons are not mixed with text from strangers
+- [x] 3.1 Return decisions from `start_search` and update the guidance and the search prompt; tests through a real MCP client cover decisions, none, and that reasons are not mixed with text from strangers
 
 ## 4. Pages
 
