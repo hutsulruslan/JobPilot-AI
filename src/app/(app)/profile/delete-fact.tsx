@@ -2,8 +2,9 @@
 
 import { useActionState, useRef } from "react";
 import { button } from "@/components/button";
+import { dialog as dialogClasses } from "@/components/dialog";
+import { stayOnFailure } from "@/components/stay-on-failure";
 import { deleteFact } from "@/lib/profile/actions";
-import { stayOnFailure } from "./stay-on-failure";
 
 export function DeleteFact({ id, title }: { id: string; title: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -19,7 +20,7 @@ export function DeleteFact({ id, title }: { id: string; title: string }) {
         ref={dialog}
         aria-labelledby="delete-title"
         aria-describedby="delete-text"
-        className="m-auto w-[min(27.5rem,calc(100vw-2rem))] rounded-dialog border border-line bg-surface p-6 text-ink shadow-float backdrop:animate-appear open:animate-appear backdrop:bg-black/60"
+        className={dialogClasses}
       >
         <form action={formAction} className="flex flex-col gap-3">
           <h2 id="delete-title" className="text-heading font-medium">

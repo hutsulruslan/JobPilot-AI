@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { button } from "@/components/button";
 import { confirmFact } from "@/lib/profile/actions";
 import type { FactInput } from "@/lib/profile/schema";
-import { stayOnFailure } from "./stay-on-failure";
+import { stayOnFailure } from "@/components/stay-on-failure";
 
 export function ConfirmButton({ id, fact }: { id: string; fact: FactInput }) {
   const [state, formAction, pending] = useActionState(stayOnFailure(() => confirmFact(id, fact)), null);

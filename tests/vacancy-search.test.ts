@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { addVacancyInput } from "@/lib/mcp/schemas";
+import { criteriaInput, limits, toArguments, type CriteriaInput } from "@/lib/search/schema";
 import { clearData, connect, connectAsAdmin, createUser, deleteUser, publishableKey, single, url, type TestUser } from "./support/local";
 import { connectApplication, registerClient, removeClient } from "./support/oauth";
 
@@ -114,6 +115,53 @@ describe("the criteria", () => {
     const before = await storedCriteria();
     expect((await saveCriteria(change)).error?.code).toBe("22023");
     expect(await storedCriteria()).toEqual(before);
+  });
+});
+
+describe("the criteria form and the database", () => {
+  const form: CriteriaInput = { roles: "QA", work_formats: [], location: "", pay: "", avoid: "" };
+  const problems = (change: object) => criteriaInput.safeParse({ ...form, ...change }).error?.flatten().fieldErrors;
+  /** The same content past the form. */
+  const direct = async (change: object) => (await saveCriteria({ p_roles: ["QA"], ...change })).error?.code;
+
+  it("accept the same largest criteria, written as a browser sends them", async () => {
+    const role = "😀".repeat(limits.role);
+    const parsed = criteriaInput.parse({
+      roles: `\r\n ${Array(limits.roles).fill(role).join(" \r\n\r\n\u00a0")}\r\n`,
+      work_formats: ["remote", "hybrid", "onsite"],
+      location: ` ${"ї".repeat(limits.location)}\u2003`,
+      pay: "a".repeat(limits.pay),
+      avoid: "a\r\n".repeat(limits.avoid / 2 - 1) + "aa",
+    });
+    expect((await user.client.rpc("save_search_criteria", toArguments(parsed))).error).toBeNull();
+    expect(await storedCriteria()).toMatchObject({
+      roles: Array(limits.roles).fill(role),
+      work_formats: ["remote", "hybrid", "onsite"],
+      location: "ї".repeat(limits.location),
+      avoid: "a\n".repeat(limits.avoid / 2 - 1) + "aa",
+    });
+  });
+
+  it.each<[string, object, object]>([
+    ["roles", { roles: " \n " }, { p_roles: [] }],
+    ["roles", { roles: "QA\n".repeat(limits.roles + 1) }, { p_roles: Array(limits.roles + 1).fill("QA") }],
+    ["roles", { roles: `QA\n${"a".repeat(limits.role + 1)}` }, { p_roles: ["QA", "a".repeat(limits.role + 1)] }],
+    ["work_formats", { work_formats: ["office"] }, { p_work_formats: ["office"] }],
+    ["work_formats", { work_formats: Array(4).fill("remote") }, { p_work_formats: Array(4).fill("remote") }],
+    ["location", { location: "a".repeat(limits.location + 1) }, { p_location: "a".repeat(limits.location + 1) }],
+    ["pay", { pay: "a".repeat(limits.pay + 1) }, { p_pay: "a".repeat(limits.pay + 1) }],
+    ["avoid", { avoid: "a".repeat(limits.avoid + 1) }, { p_avoid: "a".repeat(limits.avoid + 1) }],
+  ])("refuse the same wrong %s (%#)", async (name, input, args) => {
+    expect(Object.keys(problems(input) ?? {})).toEqual([name]);
+    expect(await direct(args)).toBe("22023");
+  });
+
+  it("names every wrong field at once", () => {
+    expect(problems({ roles: "", pay: "a".repeat(limits.pay + 1), avoid: "a\0" })).toEqual({
+      roles: ["Enter at least one role."],
+      pay: ["The pay can have at most 200 characters."],
+      avoid: ["Remove the characters that cannot be shown."],
+    });
   });
 });
 

@@ -43,5 +43,5 @@ export async function addAnalysis(admin: Admin, user: TestUser) {
 
 /** Every kind of page for signed-in users. */
 export const pages = ({ vacancy, fact }: Awaited<ReturnType<typeof addAnalysis>>) => [
-  "/", vacancy, "/profile", fact, "/profile/new", "/connections", "/settings",
+  "/", vacancy, "/vacancies/criteria", "/profile", fact, "/profile/new", "/connections", "/settings",
 ];

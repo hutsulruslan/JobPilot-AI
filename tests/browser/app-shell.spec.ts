@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { test as plainTest } from "@playwright/test";
 import { addRun, addVacancy, breakReading, connectAsAdmin, createUser, deleteUser, type TestUser } from "../support/local";
 import { registerClient, removeClient, startConnection } from "../support/oauth";
@@ -17,7 +18,7 @@ test.describe("the menu", () => {
     const { vacancy, fact } = await addAnalysis(admin, user);
     await open(page, user, "/");
     for (const [address, name] of [
-      ["/", "Vacancies"], [vacancy, "Vacancies"], ["/profile", "Profile"], [fact, "Profile"], ["/profile/new", "Profile"],
+      ["/", "Vacancies"], [vacancy, "Vacancies"], ["/vacancies/criteria", "Vacancies"], ["/profile", "Profile"], [fact, "Profile"], ["/profile/new", "Profile"],
       ["/connections", "Connections"], ["/settings", "Settings"],
     ] as const) {
       await page.goto(address);
@@ -152,11 +153,68 @@ test.describe("connections", () => {
       await expect(page.getByText("Reported by Claude as scheduled")).toBeVisible();
 
       await page.getByRole("button", { name: "Disconnect Test application" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Disconnect" }).click();
       await expect(page.getByText("No application is connected.")).toBeVisible();
       await expect(page.getByText("Vacancies were last requested")).toBeVisible();
       await page.goto("/");
       await expect(page.getByText("No application is connected.")).toHaveCount(0);
     });
+  });
+
+  test("disconnecting needs a second step that can be cancelled", async ({ page }) => {
+    await connectApplication();
+    await open(page, user, "/connections");
+    const opener = page.getByRole("button", { name: "Disconnect Test application" });
+    const dialog = page.getByRole("dialog", { name: "Disconnect Test application?" });
+    const keep = dialog.getByRole("button", { name: "Keep connected" });
+    const approvals = () => admin`select id from auth.oauth_consents where client_id = ${clientId} and revoked_at is null`;
+
+    for (const cancel of [() => keep.click(), () => page.keyboard.press("Escape"), () => page.keyboard.press("Enter")]) {
+      await opener.focus();
+      await page.keyboard.press("Enter");
+      await expect(dialog).toContainText("Its searches and analysis runs stop. Access that is already open ends within one hour.");
+      await expect(keep).toBeFocused();
+      await cancel();
+      await expect(dialog).toBeHidden();
+      await expect(opener).toBeFocused();
+    }
+    await page.reload();
+    await expect(opener).toBeVisible();
+    expect(await approvals()).toHaveLength(1);
+
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Shift+Tab");
+    await expect(dialog.getByRole("button", { name: "Disconnect" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("No application is connected.")).toBeVisible();
+    expect(await approvals()).toHaveLength(0);
+  });
+
+  test("the question before disconnecting is accessible in both themes", async ({ page }) => {
+    await connectApplication();
+    await open(page, user, "/connections");
+    await page.getByRole("button", { name: "Disconnect Test application" }).click();
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      for (const size of sizes) {
+        await page.setViewportSize(size);
+        expect((await new AxeBuilder({ page }).analyze()).violations, `${colorScheme} at ${size.width}`).toEqual([]);
+        const box = (await page.getByRole("dialog").boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(16);
+        expect(box.x + box.width).toBeLessThanOrEqual(size.width - 16);
+      }
+    }
+  });
+
+  // Not the strict fixture: the browser itself reports the lost connection.
+  plainTest("a failure to disconnect is shown in the dialog", async ({ page, context }) => {
+    await connectApplication();
+    await open(page, user, "/connections");
+    await page.getByRole("button", { name: "Disconnect Test application" }).click();
+    await context.setOffline(true);
+    await page.getByRole("dialog").getByRole("button", { name: "Disconnect" }).click();
+    await expect(page.getByRole("dialog").getByRole("alert")).toContainText("JobPilot did not answer");
   });
 
   test("a failure does not look like no connection", async ({ page }) => {

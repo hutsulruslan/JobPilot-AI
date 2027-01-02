@@ -34,8 +34,7 @@ export default async function ConnectionsPage() {
             </div>
           )}
           {isConnected && (
-            <>
-              <ul>
+            <ul>
                 {grants?.map(({ client, granted_at }) => (
                   <li
                     key={client.id}
@@ -48,12 +47,7 @@ export default async function ConnectionsPage() {
                     <DisconnectButton clientId={client.id} name={displayName(client.name)} />
                   </li>
                 ))}
-              </ul>
-              <p className="text-small text-muted">
-                After you disconnect, its runs stop, and access that is already open ends within one hour. Your facts,
-                vacancies and analyses stay.
-              </p>
-            </>
+            </ul>
           )}
         </section>
         <section aria-labelledby="latest-request" className="card">

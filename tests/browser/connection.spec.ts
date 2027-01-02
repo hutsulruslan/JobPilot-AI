@@ -188,6 +188,7 @@ test("an approved application needs a click to connect again, and can be disconn
   await page.goto("/connections");
   await expect(page.getByText("Test application, connected on")).toBeVisible();
   await page.getByRole("button", { name: "Disconnect Test application" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Disconnect" }).click();
   await expect(page.getByText("No application is connected.")).toBeVisible();
   expect(await admin`select id from auth.sessions where oauth_client_id = ${clientId}`).toEqual([]);
   expect((await refresh(clientId, tokens.refresh_token)).status).toBe(400);

@@ -1,41 +1,27 @@
 "use client";
 
-import { CircleX } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useEffect, useRef } from "react";
 import { button } from "@/components/button";
-import { saveFact } from "@/lib/profile/actions";
+import { field, FieldError } from "@/components/field";
+import { stayOnFailure } from "@/components/stay-on-failure";
+import { saveFact, type ActionState } from "@/lib/profile/actions";
 import { kindNames } from "@/lib/profile/present";
 import { kinds, type FactInput } from "@/lib/profile/schema";
-import { stayOnFailure } from "./stay-on-failure";
-
-const field =
-  "min-h-11 w-full rounded-control border border-control bg-quote px-3 text-base aria-invalid:border-fail";
 
 /** Adds a fact, or changes the one with the id. */
 export function FactForm({ id, fact }: { id: string | null; fact?: FactInput }) {
-  const [state, formAction, pending] = useActionState(stayOnFailure(saveFact.bind(null, id)), null);
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(stayOnFailure(saveFact.bind(null, id)), null);
   const form = useRef<HTMLFormElement>(null);
 
   // The screen reader then reads the field together with its message.
   useEffect(() => form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus(), [state]);
 
-  /** What a field needs to be named, filled in, and connected to its hint and message. */
   const control = (name: keyof FactInput, hint?: string) => ({
-    id: name,
-    name,
+    ...field(name, state?.errors, hint),
     defaultValue: fact?.[name] ?? "",
-    className: field,
-    "aria-invalid": Boolean(state?.errors?.[name]),
-    "aria-describedby": [hint, state?.errors?.[name] && `${name}-error`].filter(Boolean).join(" ") || undefined,
   });
-  const error = (name: keyof FactInput) =>
-    state?.errors?.[name] && (
-      <p id={`${name}-error`} className="flex items-start gap-2 text-fail">
-        <CircleX size={16} strokeWidth={1.6} className="mt-0.75 shrink-0" />
-        {state.errors[name][0]}
-      </p>
-    );
+  const error = (name: keyof FactInput) => <FieldError name={name} errors={state?.errors} />;
 
   return (
     <form
@@ -77,7 +63,7 @@ export function FactForm({ id, fact }: { id: string | null; fact?: FactInput }) 
         <label htmlFor="details" className="font-medium">
           Details (optional)
         </label>
-        <textarea {...control("details", "details-hint")} rows={5} className={`${field} py-2.5`} />
+        <textarea {...control("details", "details-hint")} rows={5} />
         <p id="details-hint" className="text-small text-muted">
           What you did and with which result.
         </p>

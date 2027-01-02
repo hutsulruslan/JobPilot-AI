@@ -33,8 +33,11 @@ const fullVacancy = z.object({
   id: z.string(),
   title: z.string(),
   company: z.string(),
+  location: z.string().nullable(),
+  pay: z.string().nullable(),
   description: z.string(),
   url: z.string().nullable(),
+  search_id: z.string().nullable(),
   status,
   claim_expires_at: z.string().nullable(),
   attempts: z.number(),
@@ -98,7 +101,7 @@ export const readVacancy = cache(async (id: string) => {
   const { data, error } = await supabase
     .from("vacancies")
     .select(
-      "id, title, company, description, url, status, claim_expires_at, attempts, refused_saves, analyses(recommendation, created_at, runs(started_at, trigger), matches, gaps, uncertainties)",
+      "id, title, company, location, pay, description, url, search_id, status, claim_expires_at, attempts, refused_saves, analyses(recommendation, created_at, runs(started_at, trigger), matches, gaps, uncertainties)",
     )
     .eq("id", id)
     .maybeSingle();

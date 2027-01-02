@@ -1,4 +1,4 @@
-import { CircleQuestionMark, Clock, CircleDashed, CircleX, Quote, TriangleAlert } from "lucide-react";
+import { CircleQuestionMark, Clock, CircleDashed, CircleX, Quote, TriangleAlert, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/badge";
 import { button } from "@/components/button";
 import { LocalTime } from "@/components/local-time";
@@ -6,6 +6,7 @@ import { pagePadding } from "@/components/page";
 import { describeFact } from "@/lib/profile/present";
 import { changedSince, countResults, vacancyState } from "@/lib/vacancies/present";
 import { readConfirmedFacts, type FullVacancy } from "@/lib/vacancies/read";
+import { countInvisible } from "@/lib/vacancies/source-text";
 import { Evidence, type CitedFact } from "./evidence";
 import { OriginalText } from "./original-text";
 
@@ -14,6 +15,8 @@ type Analysis = NonNullable<FullVacancy["analyses"]>;
 
 export function Vacancy({ vacancy, Title, Heading }: { vacancy: FullVacancy } & Headings) {
   const analysis = vacancy.analyses;
+  const { title, company, location, pay, description } = vacancy;
+  const invisible = [title, company, location, pay, description].reduce((sum, text) => sum + countInvisible(text ?? ""), 0);
 
   return (
     <article className={`${pagePadding} flex animate-appear flex-col gap-4.5 icons:gap-5.5`}>
@@ -41,13 +44,26 @@ export function Vacancy({ vacancy, Title, Heading }: { vacancy: FullVacancy } & 
             )}
           </p>
         )}
+        {(location || pay) && (
+          <dl className="flex flex-wrap gap-x-6 gap-y-1">
+            <Detail name="Place" text={location} />
+            <Detail name="Pay" text={pay} />
+          </dl>
+        )}
         {analysis && <p className="text-heading">{countResults(analysis)}.</p>}
       </header>
+      {invisible > 0 && (
+        <Note
+          Icon={TriangleAlert}
+          title={`This vacancy contains ${invisible} invisible ${invisible === 1 ? "character" : "characters"}.`}
+          text="Claude may have read something that you cannot see. Such characters can hide text or change its direction."
+        />
+      )}
       {analysis ? (
         <AnalysisDetails vacancy={vacancy} analysis={analysis} Heading={Heading} />
       ) : (
         <>
-          <OriginalText text={vacancy.description} url={vacancy.url} />
+          <OriginalText vacancy={vacancy} />
           <MissingAnalysis vacancy={vacancy} />
         </>
       )}
@@ -55,18 +71,35 @@ export function Vacancy({ vacancy, Title, Heading }: { vacancy: FullVacancy } & 
   );
 }
 
-/** Why there is no analysis, and what happens next. */
-function MissingAnalysis({ vacancy }: { vacancy: FullVacancy }) {
-  const { Icon, why, next } = explainMissingAnalysis(vacancy);
+/** What the source says outside the text. Nothing when it does not say it. */
+function Detail({ name, text }: { name: string; text: string | null }) {
+  if (!text) return null;
 
+  return (
+    <div className="flex min-w-0 gap-2">
+      <dt className="text-muted">{name}</dt>
+      <dd dir="auto" className="outside-text min-w-0">
+        {text}
+      </dd>
+    </div>
+  );
+}
+
+function Note({ Icon, title, text }: { Icon: LucideIcon; title: string; text: string }) {
   return (
     <div className="flex items-start gap-3 rounded-card bg-surface px-4 py-3.5">
       <Icon size={18} strokeWidth={1.6} className="mt-0.5 shrink-0" />
       <p>
-        <span className="block font-medium">{why}</span> <span className="text-muted">{next}</span>
+        <span className="block font-medium">{title}</span> <span className="text-muted">{text}</span>
       </p>
     </div>
   );
+}
+
+/** Why there is no analysis, and what happens next. */
+function MissingAnalysis({ vacancy }: { vacancy: FullVacancy }) {
+  const { Icon, why, next } = explainMissingAnalysis(vacancy);
+  return <Note Icon={Icon} title={why} text={next} />;
 }
 
 function explainMissingAnalysis(vacancy: FullVacancy) {
@@ -155,7 +188,7 @@ async function AnalysisDetails({ vacancy, analysis, Heading }: { vacancy: FullVa
           <p className="text-muted">If the vacancy asks for something that is not in these lists, Claude did not consider it.</p>
         </div>
         <div className="grid items-start gap-3 @min-[50rem]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-          <OriginalText text={vacancy.description} url={vacancy.url} />
+          <OriginalText vacancy={vacancy} />
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] items-start gap-3">
             <Considered
               name="Matches"
