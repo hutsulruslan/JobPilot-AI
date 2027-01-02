@@ -35,18 +35,18 @@ export default async function ConnectionsPage() {
           )}
           {isConnected && (
             <ul>
-                {grants?.map(({ client, granted_at }) => (
-                  <li
-                    key={client.id}
-                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-line py-3 not-first:border-t"
-                  >
-                    <p className="min-w-0 text-muted">
-                      <bdi className="font-medium text-ink">{displayName(client.name)}</bdi>, connected on{" "}
-                      <LocalTime value={granted_at} />
-                    </p>
-                    <DisconnectButton clientId={client.id} name={displayName(client.name)} />
-                  </li>
-                ))}
+              {grants?.map(({ client, granted_at }) => (
+                <li
+                  key={client.id}
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-line py-3 not-first:border-t"
+                >
+                  <p className="min-w-0 text-muted">
+                    <bdi className="font-medium text-ink">{displayName(client.name)}</bdi>, connected on{" "}
+                    <LocalTime value={granted_at} />
+                  </p>
+                  <DisconnectButton clientId={client.id} name={displayName(client.name)} />
+                </li>
+              ))}
             </ul>
           )}
         </section>
