@@ -64,7 +64,7 @@ const words = z
   .min(1)
   .max(3)
   .describe(
-    "1 to 3 words that every result must contain, such as a technology. Fewer words find more. Djinni takes them literally, so do not add a place, 'remote' or a whole job title.",
+    "1 to 3 words that every result must contain, such as a technology. Start with one word: Djinni misses vacancies when words are combined. It takes them literally, so 'frontend' and 'front-end' find different vacancies: try other spellings in calls of their own. Do not add a place, 'remote' or a whole job title.",
   );
 const remote = z.boolean().default(false).describe("True to get only vacancies that Djinni marks as remote work.");
 

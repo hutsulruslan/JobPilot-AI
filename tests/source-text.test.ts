@@ -22,6 +22,7 @@ describe("readable text", () => {
     ["One<br><br>Two", "One\n\nTwo"],
     ["<table><tr><td>Pay</td><td>100</td></tr></table>", "Pay\n100"],
     ["<p></p>", ""],
+    ["<p>One</p><p>&nbsp;</p><p> </p><p>&nbsp;</p><p>Two<br>&nbsp;</p><ul><li>Three</li></ul>", "One\n\nTwo\n\n• Three"],
   ])("%s", (source, expected) => {
     expect(readableText(source)).toBe(expected);
   });
@@ -55,7 +56,7 @@ describe("readable text", () => {
   });
 
   // Texts come from strangers. 30,000 characters must never keep the server busy.
-  test.each(["<p ", "<p>", "<p> ", " ", "<", "&", "&a", "<br>\n", "<li", "\u200d", "😀\u200d"])("is fast for a repeated %j", (piece) => {
+  test.each(["<p ", "<p>", "<p> ", "<p>&nbsp;</p>", "<br> ", " ", "<", "&", "&a", "<br>\n", "<li", "\u200d", "😀\u200d"])("is fast for a repeated %j", (piece) => {
     const source = piece.repeat(30_000 / piece.length);
     const start = performance.now();
     readableText(source);
