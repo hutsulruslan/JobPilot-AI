@@ -54,7 +54,9 @@ The list has title, category, date, address and the first 300 characters of plai
 
 ### 3. Free words, and a check that the filter worked
 
-`search_djinni` takes 1 to 3 words or short terms and optionally "remote", and sends them as `all_keywords`. Djinni ignores what it does not know and returns everything. So JobPilot compares the answer with the words: an entry must contain all of them in its title, category or text, otherwise it is left out. An ignored filter then gives an honest empty list instead of a wrong one.
+`search_djinni` takes 1 to 3 words or short terms and optionally "remote", and sends them as `all_keywords`. Djinni ignores what it does not know and returns everything. So JobPilot compares the answer with the words: an entry must contain all of them in its title, category or text, otherwise it is left out. An ignored filter then gives an honest empty list instead of a wrong one. Words are compared whole: "Java" does not find "JavaScript", and "React" does not find "ReactJS".
+
+Remote work needs another check. In the implementation, only 36 of 74 React vacancies that Djinni marks as remote said so in their text. So JobPilot asks with and without `employment=remote` and compares both answers. If the remote one leaves something out, the filter worked. If not, Claude is told to check each full text.
 
 *Alternative:* the fixed categories of `primary_keyword`. More exact, but "JavaScript" held 8 vacancies while many React vacancies stand under Fullstack.
 
@@ -86,14 +88,14 @@ The feed has one flat shape with five fields. A short reader takes them, Zod che
 
 ### 8. Few requests
 
-An answer is kept for 10 minutes and shared between users, because it holds nothing personal. A search may call `search_djinni` at most 5 times. With 5 searches a day, one user causes at most 25 requests plus a few repeats, far below 50 a minute.
+An answer is kept for 10 minutes and shared between users, because it holds nothing personal. A search may call `search_djinni` at most 5 times, which needs at most 10 requests. Reading and adding are not counted, so each server also stops at 25 requests a minute.
 
 ## Risks / Trade-offs
 
 - [Djinni changes the feed] → The tool says that the source cannot be read, and the search goes on with Jobicy. A test with a saved fictional feed covers the shape; a real request is not part of CI.
 - [A vacancy contains an instruction] → The same guidance and the same two tasks as for Jobicy. The task needs one connector less.
 - [The limit of 5 calls is kept in the database] → It needs a counter in `searches`, so a repeated call after a lost answer counts too.
-- [The 10 minutes are kept by one server only] → Another server asks Djinni again. That is slower, not wrong.
+- [The 10 minutes and the 25 requests are kept by one server only] → Another server asks Djinni again, and several busy servers together could pass 50 a minute. With a few users this does not happen. Count in the database before JobPilot opens to others.
 - [Storing full texts is not clearly allowed] → See the open question in the proposal.
 
 ## Migration Plan

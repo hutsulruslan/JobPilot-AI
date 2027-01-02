@@ -13,6 +13,10 @@
 - **WHEN** Djinni answers with vacancies that do not contain the words
 - **THEN** they are left out, and an empty list says that nothing matched
 
+#### Scenario: Remote work
+- **WHEN** an assistant asks for remote work only, and Djinni's answer does not show that it used this filter
+- **THEN** the assistant is told to check each full text for it
+
 #### Scenario: Source not available
 - **WHEN** Djinni does not answer, answers with an error, or the feed has an unknown shape
 - **THEN** the assistant is told that Djinni cannot be read now and to go on without it

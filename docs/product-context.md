@@ -64,7 +64,7 @@ Two outputs, both needed:
 | --- | --- | --- |
 | [Jobicy](https://jobicy.com/jobs-rss-feed) | MCP, 15 reading tools, no key | First |
 | [Startup Jobs](https://startup.jobs/mcp) | MCP, reading tools, no key | Next, its API terms could not be read yet |
-| Djinni | [RSS feed](https://djinni.co/jobs/rss/), recommended by its support, at most 50 requests a minute. Its MCP server is not used, because it can also apply and write messages | Proposed in `add-djinni-source` |
+| Djinni | [RSS feed](https://djinni.co/jobs/rss/), recommended by its support, at most 50 requests a minute. Its MCP server is not used, because it can also apply and write messages | Second, JobPilot reads it when Claude asks |
 | [Himalayas](https://himalayas.app/api) | MCP, allows personal agents, but has many tools that change an account | Later |
 | Greenhouse, Lever, Ashby | Open API for each company | Later, to follow chosen companies |
 | [DOU](https://dou.ua/legal/), [LinkedIn](https://www.linkedin.com/legal/user-agreement) | Their terms forbid automated collection | By hand only |
