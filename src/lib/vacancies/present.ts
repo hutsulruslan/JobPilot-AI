@@ -1,28 +1,41 @@
 import type { FullVacancy, ListedVacancy, Run } from "./read";
+import type { Decision } from "./schema";
 
 /** A claim ends by itself after 30 minutes. Until the next run, the database still calls it "analyzing". */
 const isValid = (claimExpiresAt: string | null) => claimExpiresAt !== null && Date.parse(claimExpiresAt) > Date.now();
 
+/** Where the vacancy is between two analyses. One that is analyzed can wait for a new one. */
+export function queueState(vacancy: ListedVacancy | FullVacancy) {
+  if (vacancy.status === "analyzing") return isValid(vacancy.claim_expires_at) ? "analyzing" : "stalled";
+  return vacancy.status;
+}
+
+/** The recommendation as soon as there is one, otherwise the state in the queue. */
 export function vacancyState(vacancy: ListedVacancy | FullVacancy) {
   if (vacancy.analyses) return vacancy.analyses.recommendation;
-  if (vacancy.status === "analyzing") return isValid(vacancy.claim_expires_at) ? "analyzing" : "stalled";
+  const state = queueState(vacancy);
   // The functions in the database never leave a vacancy "done" without an analysis.
-  return vacancy.status === "done" ? "failed" : vacancy.status;
+  return state === "done" ? "failed" : state;
 }
+
+/** The user has finished with it, so no run analyzes it. "Later" is not the end. */
+export const isFinished = (decision: Decision | null) => decision === "applied" || decision === "declined";
 
 export function runState(run: Run) {
   if (run.status !== "running") return run.status;
   return run.vacancies.some((vacancy) => isValid(vacancy.claim_expires_at)) ? "running" : "stalled";
 }
 
-/** The groups of the list in their order, without empty ones. */
+const groupNames = ["apply", "consider", "skip", "open", "later", "applied", "declined"] as const;
+
+/** The groups of the list in their order, without empty ones. What needs a decision comes first. */
 export function groupVacancies(vacancies: ListedVacancy[]) {
-  return [
-    { result: "apply" as const, vacancies: vacancies.filter((v) => v.analyses?.recommendation === "apply") },
-    { result: "consider" as const, vacancies: vacancies.filter((v) => v.analyses?.recommendation === "consider") },
-    { result: "skip" as const, vacancies: vacancies.filter((v) => v.analyses?.recommendation === "skip") },
-    { result: null, vacancies: vacancies.filter((v) => !v.analyses) },
-  ].filter((group) => group.vacancies.length > 0);
+  return groupNames
+    .map((name) => ({
+      name,
+      vacancies: vacancies.filter((v) => (v.decision ?? v.analyses?.recommendation ?? "open") === name),
+    }))
+    .filter((group) => group.vacancies.length > 0);
 }
 
 type Counted = { matches: unknown[]; gaps: unknown[]; uncertainties: unknown[] };

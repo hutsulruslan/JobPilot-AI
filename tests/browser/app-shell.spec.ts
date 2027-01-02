@@ -18,7 +18,7 @@ test.describe("the menu", () => {
     const { vacancy, fact } = await addAnalysis(admin, user);
     await open(page, user, "/");
     for (const [address, name] of [
-      ["/", "Vacancies"], [vacancy, "Vacancies"], ["/vacancies/criteria", "Vacancies"], ["/profile", "Profile"], [fact, "Profile"], ["/profile/new", "Profile"],
+      ["/", "Vacancies"], [vacancy, "Vacancies"], ["/vacancies/criteria", "Vacancies"], ["/vacancies/new", "Vacancies"], ["/profile", "Profile"], [fact, "Profile"], ["/profile/new", "Profile"],
       ["/connections", "Connections"], ["/settings", "Settings"],
     ] as const) {
       await page.goto(address);

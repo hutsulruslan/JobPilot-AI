@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { button } from "@/components/button";
+import { Toast } from "@/components/toast";
 import { createClient } from "@/lib/supabase/server";
 import { Menu } from "./menu";
 
@@ -18,6 +19,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <main id="content" tabIndex={-1} className="min-w-0 outline-none">
         {children}
       </main>
+      <Toast />
     </div>
   );
 }

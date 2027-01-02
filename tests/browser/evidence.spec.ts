@@ -103,7 +103,7 @@ test.describe("evidence lines", () => {
     await page.mouse.move(0, 0);
     await expect(active).toHaveCount(0);
 
-    await page.getByRole("link", { name: "Compare with the original" }).focus();
+    await page.getByRole("button", { name: "Ask for a new analysis" }).focus();
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await expect(match(page, "Types")).toBeFocused();
@@ -118,6 +118,8 @@ test.describe("evidence lines", () => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.reload();
     await expect(page.locator("[data-facts]")).toBeHidden();
+    // The decision stands above, so on a phone the matches start below the first screen.
+    await match(page, "Types").scrollIntoViewIfNeeded();
     await expect(match(page, "Types").getByText("Frontend Developer at Example Corp")).toBeInViewport();
     await expect(match(page, "Types")).toContainText("This evidence is no longer available.");
     await expect(page.locator("svg path[pathLength]")).toHaveCount(0);

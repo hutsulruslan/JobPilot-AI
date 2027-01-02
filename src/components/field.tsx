@@ -7,7 +7,7 @@ export const field = <Name extends string>(name: Name, errors: Errors<Name>, hin
   id: name,
   name,
   className:
-    "min-h-11 w-full rounded-control border border-control bg-quote px-3 text-base aria-invalid:border-fail [textarea]:py-2.5",
+    "min-h-11 w-full rounded-control border border-control bg-quote px-3 text-base placeholder:text-muted aria-invalid:border-fail [textarea]:py-2.5",
   "aria-invalid": Boolean(errors?.[name]),
   "aria-describedby": [hint, errors?.[name] && `${name}-error`].filter(Boolean).join(" ") || undefined,
 });

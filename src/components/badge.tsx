@@ -21,6 +21,8 @@ const states = {
   failed: { word: "Failed", Icon: CircleX, color: "text-fail" },
 };
 
+export const stateWord = (state: keyof typeof states) => states[state].word;
+
 /** Names a state with an icon, a word and a color. */
 export function Badge({ state }: { state: keyof typeof states }) {
   const { word, Icon, color } = states[state];

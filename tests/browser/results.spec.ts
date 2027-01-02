@@ -360,8 +360,10 @@ test.describe("one vacancy", () => {
     }
     await expect(page.locator("main img, main b, main script")).toHaveCount(0);
     expect(await page.evaluate("window.injected")).toBeUndefined();
-    // Besides the jump to the original, the only link inside the vacancy is the one to its source.
-    await expect(open(page).getByRole("link")).toHaveText(["Compare with the original", "Open the vacancy at jobs.example.test"]);
+    // Besides the jump to the original, the only links inside the vacancy are those to its source.
+    await expect(open(page).getByRole("link")).toHaveText([
+      "Open the vacancy at jobs.example.test", "Compare with the original", "Open the vacancy at jobs.example.test",
+    ]);
   });
 
   test("the source learns nothing about the page", async ({ page, context }) => {
@@ -375,7 +377,7 @@ test.describe("one vacancy", () => {
     await page.goto(`/vacancies/${id}`);
     const [source] = await Promise.all([
       context.waitForEvent("page"),
-      page.getByRole("link", { name: "Open the vacancy at jobs.example.test" }).click(),
+      page.getByRole("link", { name: "Open the vacancy at jobs.example.test" }).last().click(),
     ]);
     await expect(source.getByText("Source")).toBeVisible();
     expect(headers).toBeDefined();
@@ -414,16 +416,18 @@ test.describe("one vacancy", () => {
     const ids = await addEveryState();
     const interrupted = await addVacancy(admin, user, { title: "Interrupted", status: "failed", attempts: 3 });
     await signIn(page);
-    for (const [id, state, reason] of [
+    const again = "You can still decide, or ask for another try.";
+    for (const [id, state, reason, next] of [
       [ids.queued, "Queued", "This vacancy waits for a run. The next run takes"],
       [ids.analyzing, "Analyzing", "A run has taken this vacancy"],
       [ids.stalled, "Stalled", "The next run takes it again."],
-      [ids.failed, "Failed", "JobPilot refused the analysis three times"],
-      [interrupted, "Failed", "Three runs stopped before they saved this vacancy."],
+      [ids.failed, "Failed", "JobPilot refused the analysis three times", again],
+      [interrupted, "Failed", "Three runs stopped before they saved this vacancy.", again],
     ] as const) {
       await page.goto(`/vacancies/${id}`);
       await expect(open(page).getByText(state, { exact: true })).toBeVisible();
       await expect(open(page)).toContainText(reason);
+      if (next) await expect(open(page)).toContainText(next);
       await expect(open(page).getByRole("blockquote")).toHaveText("Fictional.");
     }
   });

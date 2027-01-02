@@ -62,8 +62,11 @@ Defined once in `src/app/globals.css` with `light-dark(light, dark)`. A token is
 
 ## Vacancies
 
-- One screen for the list and the vacancy. The groups are Apply, Consider, Skip and Not analyzed, newest vacancy first, and the list keeps its place when a vacancy opens. From 1000 px of width the list stands beside the vacancy and the first vacancy is already open; below that they are separate views.
+- One screen for the list and the vacancy. The groups of what needs a decision are Apply, Consider, Skip and Not analyzed, newest vacancy first. Below a line follow Later, Applied and Not for me; the last two are closed and show their number. A closed group opens for the vacancy that the page shows, and the list keeps its place when a vacancy opens. From 1000 px of width the list stands beside the vacancy and the first vacancy is already open; below that they are separate views.
 - The list also holds the latest run above it, until Overview exists.
+- "Your decision" stands directly below the result: I applied, Later, Not for me. The chosen one is filled with ink, without a color, because color belongs to Claude's recommendation. One click saves; "Take back" and the optional reason appear afterwards. On a phone the three buttons stay in one row.
+- "Ask for a new analysis" stands beside "Compare with the original". A note above them says that a new one is planned, running or failed, while the old one stays.
+- `/vacancies/new` has the same layout as the form for a fact. A message about the whole form stands above its fields and gets the focus, because the fields can fill a phone.
 - The page of an analyzed vacancy: result in words, requirements beside facts, questions for the employer, then the original text with everything Claude considered.
 - Requirements (47%) and facts (39%) stand in two columns when their container is wider than 540 px. Each fact is shown once. Lines of one fact end side by side, 9 px apart or closer, so that all reach the box. A match under the pointer or the focus gets a raised surface, as do its facts; its lines turn to ink and the others fade. Text never fades, because it would lose its contrast.
 - Without room or without JavaScript, the facts are listed inside each match. Screen readers always get this list; the lines and the second column are hidden from them.
@@ -76,7 +79,7 @@ Defined once in `src/app/globals.css` with `light-dark(light, dark)`. A token is
 
 - `/profile` has one card with the confirmed facts by kind, and beside it one with those that are not confirmed, each with a "Confirm" button. Below 860 px the unconfirmed ones come first. Without any, their card is absent. Each kind has an icon.
 - Adding and editing have pages of their own with the same form. Beside it stand what saving does and, for an existing fact, its deletion.
-- After saving, the user returns to the list at that fact. The saved fact is the confirmation, so a toast was not needed.
+- After saving, the user returns to the list at that fact. The saved fact is the confirmation, so there is no toast.
 - An empty profile says why facts matter and offers to add the first one.
 - Fields have a visible label above and a hint below. The form keeps everything typed when saving fails.
 - A dialog is only for an action with consequences. It names what is affected, and the focus starts on the safe button.
@@ -93,9 +96,11 @@ Say what happened, whether data is safe, and what to do next. No codes.
 | What broke | Show it |
 | --- | --- |
 | One field | Text with an icon under the field, `aria-invalid`, `aria-describedby`; the first such field gets the focus |
-| One action | Beside the control, or inside the dialog that started it |
+| One action | Beside the control, above a long form, or inside the dialog that started it |
 | A part of a page | A note in place of that part |
 | The whole page | A page that says so, with "Try again". The navigation stays |
+
+A toast confirms a change for five seconds: ink, at the bottom, above the menu of a phone. It repeats what the page shows, so nobody has to catch it, and it never holds an error or a control.
 
 A limit or an ended session is not a failure and stays neutral. A failed sign-in has one message for every cause.
 
@@ -123,10 +128,11 @@ A limit or an ended session is not a failure and stays neutral. A failed sign-in
 ## Order
 
 1. Milestone 1, step 4 (built): tokens, Geist, logo, buttons, states, the list beside the vacancy, evidence as a list, the original text beside the analysis, run progress. The theme follows the system.
-2. Milestone 2, step 1 (built): fields, dialog, empty profile, profile pages, a header with links to both sections. A toast was planned but not needed.
+2. Milestone 2, step 1 (built): fields, dialog, empty profile, profile pages, a header with links to both sections. A toast was planned but not needed there.
 3. Milestone 2, change `add-app-shell` (built): navigation, profile in two cards, evidence lines, connections page, motion, theme and motion settings. The sign-in page follows in a change of its own.
-4. Milestone 3: Overview, filters, the button that hides the list, Connect your AI, loading placeholders.
-5. Milestone 6: landing page.
+4. Milestone 2, change `add-decisions` (built): decisions, the groups for them, adding a vacancy, a new analysis, toast.
+5. Milestone 3: Overview, filters, the button that hides the list, Connect your AI, loading placeholders.
+6. Milestone 6: landing page.
 
 Charts wait until there are about 14 days of history: one series, one neutral tone, axis from zero, a table view.
 
