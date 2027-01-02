@@ -69,6 +69,7 @@ export default async function ConsentPage({ searchParams }: PageProps<"/oauth/co
           <li>see your email address</li>
           <li>read your whole profile, your search criteria, all vacancies, analyses, searches and runs</li>
           <li>start searches and add vacancies</li>
+          <li>let JobPilot look for vacancies at djinni.co, which receives the search words</li>
           <li>start analysis runs and save their results</li>
         </ul>
       </section>

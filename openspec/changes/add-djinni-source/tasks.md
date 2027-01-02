@@ -12,8 +12,8 @@
 
 ## 3. MCP tools
 
-- [ ] 3.1 Add `search_djinni` and `read_djinni_vacancy`, and take title and text from the feed in `add_vacancy`; tests through a real MCP client cover a whole search and every refusal
-- [ ] 3.2 Update the server instructions, the approval page, both prompts in `docs/staging-setup.md`, and `docs/architecture.md`
+- [x] 3.1 Add `search_djinni` and `read_djinni_vacancy`, and take title and text from the feed in `add_vacancy`; tests through a real MCP client cover a whole search and every refusal
+- [x] 3.2 Update the server instructions, the approval page, both prompts in `docs/staging-setup.md`, and `docs/architecture.md`
 
 ## 4. Pages
 
