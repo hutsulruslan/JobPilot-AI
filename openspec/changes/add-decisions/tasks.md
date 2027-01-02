@@ -6,9 +6,9 @@
 
 ## 2. Database
 
-- [ ] 2.1 Add a migration with the columns, `vacancy_keeper` and its functions, and the changed `start_search`, `add_vacancy`, `claim_vacancies` and `save_analysis`; `supabase db reset` succeeds, also on existing data, the advisors report no issues, the types are regenerated
-- [ ] 2.2 Test the exact rights of all roles in `tests/writer-role.test.ts`, and that a token of an application, also a renewed one, is refused by every new function
-- [ ] 2.3 Test the functions directly: each decision, changing and taking back, limits and one step over them, foreign vacancies, known vacancies with and without a company, a declined one after 90 days, claims around a decision, a new analysis that is saved, repeated and failed
+- [x] 2.1 Add a migration with the columns, `vacancy_keeper` and its functions, and the changed `start_search`, `add_vacancy`, `claim_vacancies` and `save_analysis`; `supabase db reset` succeeds, also on existing data, the advisors report no issues, the types are regenerated
+- [x] 2.2 Test the exact rights of all roles in `tests/writer-role.test.ts`, and that a token of an application, also a renewed one, is refused by every new function
+- [x] 2.3 Test the functions directly: each decision, changing and taking back, limits and one step over them, foreign vacancies, known vacancies with and without a company, a declined one after 90 days, claims around a decision, a new analysis that is saved, repeated and failed
 
 ## 3. MCP
 
@@ -16,11 +16,11 @@
 
 ## 4. Pages
 
-- [ ] 4.1 Show and change the decision, with the reason; browser tests cover each decision, taking back, a failed save and the keyboard
-- [ ] 4.2 Sort the list by decisions; browser tests cover moving, closed groups, an open vacancy in a closed group, and everything decided
-- [ ] 4.3 Add the form for a vacancy; browser tests cover the first vacancy, each message, a known vacancy and a failed save
-- [ ] 4.4 Offer a new analysis and show that it is planned or failed; browser tests cover every state
-- [ ] 4.5 Compare the pages with the mockups at 1280, 800 and 360 pixels in both themes, and explain every difference
+- [x] 4.1 Show and change the decision, with the reason; browser tests cover each decision, taking back, a failed save and the keyboard
+- [x] 4.2 Sort the list by decisions; browser tests cover moving, closed groups, an open vacancy in a closed group, and everything decided
+- [x] 4.3 Add the form for a vacancy; browser tests cover the first vacancy, each message, a known vacancy and a failed save
+- [x] 4.4 Offer a new analysis and show that it is planned or failed; browser tests cover every state
+- [x] 4.5 Compare the pages with the mockups at 1280, 800 and 360 pixels in both themes, and explain every difference
 
 ## 5. Trial with an agent
 
