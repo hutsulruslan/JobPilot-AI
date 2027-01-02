@@ -64,7 +64,7 @@ Two outputs, both needed:
 | --- | --- | --- |
 | [Jobicy](https://jobicy.com/jobs-rss-feed) | MCP, 15 reading tools, no key | First |
 | [Startup Jobs](https://startup.jobs/mcp) | MCP, reading tools, no key | Next, its API terms could not be read yet |
-| Djinni | MCP with the user's account, can also apply and write messages | Waits for an answer from their support |
+| Djinni | [RSS feed](https://djinni.co/jobs/rss/), recommended by its support, at most 50 requests a minute. Its MCP server is not used, because it can also apply and write messages | Proposed in `add-djinni-source` |
 | [Himalayas](https://himalayas.app/api) | MCP, allows personal agents, but has many tools that change an account | Later |
 | Greenhouse, Lever, Ashby | Open API for each company | Later, to follow chosen companies |
 | [DOU](https://dou.ua/legal/), [LinkedIn](https://www.linkedin.com/legal/user-agreement) | Their terms forbid automated collection | By hand only |
@@ -85,5 +85,5 @@ Automatic applications or outreach, billing, teams and roles, desktop apps, and 
 
 ## Open questions
 
-- May vacancies from Djinni be stored in JobPilot? Its [terms](https://djinni.co/terms-of-use) do not say. The maintainer asked their support on 2027-01-01.
+- May full texts from Djinni be stored when JobPilot has other users? Its [terms](https://djinni.co/terms-of-use) do not say, and the answer of its support recommends the feed without mentioning storage.
 - Which other assistants can be supported? Only Claude is targeted for now.
