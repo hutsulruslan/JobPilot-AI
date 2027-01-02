@@ -7,8 +7,8 @@
 
 ## 2. Reading the feed
 
-- [ ] 2.1 Add the reader in `src/lib/djinni/`; unit tests with a fictional feed cover all fields, entities, hidden instructions, an unknown shape, an ignored filter, and an answer that is too large or too slow
-- [ ] 2.2 Test that only the fixed address is requested: redirects, other hosts, and words that contain `&`, `/`, `#` or `@`
+- [x] 2.1 Add the reader in `src/lib/djinni/`; unit tests with a fictional feed cover all fields, entities, hidden instructions, an unknown shape, an ignored filter, and an answer that is too large or too slow
+- [x] 2.2 Test that only the fixed address is requested: redirects, other hosts, and words that contain `&`, `/`, `#` or `@`
 
 ## 3. MCP tools
 
