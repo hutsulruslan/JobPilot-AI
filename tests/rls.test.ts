@@ -14,18 +14,20 @@ import {
 
 // Uses the fictional users from supabase/users.sql and the same public key as the app.
 const tables = ["profile_items", "vacancies", "analyses", "runs", "search_criteria", "searches"] as const;
+// The seed data of older tables. A database that was migrated has no seed rows in newer ones, as after a deploy.
+const seededTables = ["profile_items", "vacancies", "analyses", "runs"] as const;
 const permissionDenied = "42501";
 
 const users = {
   john: {
     id: "a0000000-0000-4000-8000-000000000001",
     email: "john@example.test",
-    rows: { profile_items: 6, vacancies: 6, analyses: 1, runs: 1, search_criteria: 1, searches: 1 },
+    rows: { profile_items: 6, vacancies: 6, analyses: 1, runs: 1 },
   },
   jane: {
     id: "b0000000-0000-4000-8000-000000000001",
     email: "jane@example.test",
-    rows: { profile_items: 2, vacancies: 2, analyses: 1, runs: 1, search_criteria: 1, searches: 1 },
+    rows: { profile_items: 2, vacancies: 2, analyses: 1, runs: 1 },
   },
 };
 
@@ -39,14 +41,14 @@ describe.each([
     ({ client } = await signIn(me.email));
   });
 
-  it.each(tables)("sees all of their own rows and nothing else in %s", async (table) => {
+  it.each(seededTables)("sees all of their own rows and nothing else in %s", async (table) => {
     const { data, error } = await client.from(table).select("user_id");
     expect(error).toBeNull();
     expect(data).toHaveLength(me.rows[table]);
     expect(new Set(data?.map((row) => row.user_id))).toEqual(new Set([me.id]));
   });
 
-  it.each(tables)("gets nothing when asking for the other user's rows in %s", async (table) => {
+  it.each(seededTables)("gets nothing when asking for the other user's rows in %s", async (table) => {
     const { data, error } = await client.from(table).select("user_id").eq("user_id", other.id);
     expect(error).toBeNull();
     expect(data).toEqual([]);
@@ -102,6 +104,15 @@ describe("writing past the functions", () => {
     await deleteUser(admin, user);
     await deleteUser(admin, other);
     await admin.end();
+  });
+
+  it.each(tables)("shows both users only their own rows in %s", async (table) => {
+    for (const owner of [user, other]) {
+      const { data, error } = await owner.client.from(table).select("user_id");
+      expect(error).toBeNull();
+      expect(data).not.toEqual([]);
+      expect(new Set(data?.map((row) => row.user_id))).toEqual(new Set([owner.id]));
+    }
   });
 
   it.each(tables)("cannot insert into %s", async (table) => {
