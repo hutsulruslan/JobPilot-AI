@@ -90,6 +90,7 @@ test("a client finds the sign-in, is approved and completes a run", async ({ pag
   await expect(page.getByText(user.email, { exact: true })).toBeVisible();
   await expect(page.getByText("read your whole profile, your search criteria, all vacancies, analyses, searches and runs")).toBeVisible();
   await expect(page.getByText("start searches and add vacancies")).toBeVisible();
+  await expect(page.getByText("let JobPilot look for vacancies at djinni.co, which receives the search words")).toBeVisible();
   await expect(page.getByText("start analysis runs and save their results")).toBeVisible();
   await expect(page.getByText("change your profile or search criteria, or delete anything")).toBeVisible();
   await expect(page.getByText("You can disconnect it later")).toBeVisible();

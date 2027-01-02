@@ -76,7 +76,7 @@ Each step is its own OpenSpec change.
 | 3. App shell | The approved design: menu, profile, evidence lines, motion, theme | No change to data, so it is built at the same time as step 2 |
 | 4. Decisions | Apply, later or no for each vacancy, adding one by hand, analyzing again | Feedback that the next search uses |
 | 5. CV import | Claude proposes facts from a CV, the user confirms them | The agent writes to the profile, but only unconfirmed facts |
-| 6. More sources | Startup Jobs, Djinni if its support agrees, chosen companies | Sources with tools that can act for the user |
+| 6. More sources | Startup Jobs, Djinni through its RSS feed, chosen companies | Sources with tools that can act for the user |
 | 7. Real data | Production with closed registration, only for the maintainer | Whether the agent helps in practice |
 
 - **Steps 2 and 3** run in parallel. Step 2 begins with the database and the tools, and adds its pages after step 3 is merged.

@@ -230,6 +230,37 @@ test.describe("a found vacancy", () => {
     expect(await page.evaluate("window.injected")).toBeUndefined();
   });
 
+  test("says when the company is not named, in the list and on the page", async ({ page }) => {
+    const unnamed = await addVacancy(admin, user, { title: "Without a company" });
+    const older = await addVacancy(admin, user, { title: "Older", company: "" });
+    const named = await addVacancy(admin, user, { title: "With a company", company: "Example Corp" });
+    await open(page, user, `/vacancies/${unnamed}`);
+    const listed = (title: string) => page.getByRole("navigation", { name: "Vacancies" }).getByRole("link", { name: title });
+    await expect(listed("Without a company")).toContainText("Company not named, added today");
+    await expect(listed("Older")).toContainText("Company not named, added today");
+    await expect(listed("With a company")).toContainText("Example Corp, added today");
+    await expect(article(page).getByText("Company not named", { exact: true })).toBeVisible();
+    await page.goto(`/vacancies/${older}`);
+    await expect(article(page).getByText("Company not named", { exact: true })).toBeVisible();
+    await page.goto(`/vacancies/${named}`);
+    await expect(article(page).getByText("Example Corp", { exact: true })).toBeVisible();
+    await expect(article(page)).not.toContainText("not named");
+  });
+
+  test("says that JobPilot took the text from Djinni, and only for that host", async ({ page }) => {
+    const searchId = await addSearch(admin, user, { added: 1 });
+    await open(page, user, "/");
+    for (const [url, says, saysNot] of [
+      ["https://djinni.co/jobs/1-fictional/", "JobPilot took this text from Djinni. The original decides.", "copied"],
+      ["https://djinni.co.example.test/jobs/1-fictional/", "Your Claude copied this text. The original decides.", "JobPilot took"],
+    ] as const) {
+      await page.goto(`/vacancies/${await addVacancy(admin, user, { title: "Found", url, searchId })}`);
+      await expect(article(page).getByRole("link")).toHaveAttribute("href", url);
+      await expect(article(page)).toContainText(says);
+      await expect(article(page)).not.toContainText(saysNot);
+    }
+  });
+
   test("says who copied the text, only if it came from a search", async ({ page }) => {
     const searchId = await addSearch(admin, user, { added: 1 });
     const url = "https://jobs.example.test/1";

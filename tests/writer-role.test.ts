@@ -7,7 +7,7 @@ const admin = connectAsAdmin();
 const functionsOf = {
   analysis_writer: ["claim_vacancies", "refuse_analysis", "save_analysis"],
   profile_writer: ["delete_profile_item", "save_profile_item", "save_search_criteria"],
-  vacancy_finder: ["add_vacancy", "start_search"],
+  vacancy_finder: ["add_vacancy", "count_djinni_call", "start_search"],
 };
 type Writer = keyof typeof functionsOf;
 const writers = Object.keys(functionsOf) as Writer[];
@@ -67,7 +67,7 @@ describe("permissions", () => {
       ],
       "profile_writer update search_criteria": ["avoid", "location", "pay", "roles", "updated_at", "work_formats"],
       "vacancy_finder insert searches": ["trigger", "user_id"],
-      "vacancy_finder update searches": ["added_count"],
+      "vacancy_finder update searches": ["added_count", "djinni_calls"],
       "vacancy_finder insert vacancies": [
         "company", "description", "location", "pay", "search_id", "source", "title", "url", "user_id",
       ],

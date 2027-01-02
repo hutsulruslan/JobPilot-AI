@@ -90,10 +90,10 @@ test.describe("the list", () => {
     await expect(list(page).getByRole("heading", { level: 3 })).toHaveText(["Apply", "Consider", "Skip", "Not analyzed"]);
     const group = (name: string) => list(page).getByRole("region", { name });
     await expect(group("Apply").getByRole("link")).toHaveText(["React DeveloperAcme Inc, added today3 supported, 2 gaps, 1 question"]);
-    await expect(group("Consider").getByRole("link")).toHaveText(["Frontend Engineeradded today1 supported, 1 gap"]);
-    await expect(group("Skip").getByRole("link")).toHaveText(["Embedded Engineeradded todayNone supported, no gaps"]);
+    await expect(group("Consider").getByRole("link")).toHaveText(["Frontend EngineerCompany not named, added today1 supported, 1 gap"]);
+    await expect(group("Skip").getByRole("link")).toHaveText(["Embedded EngineerCompany not named, added todayNone supported, no gaps"]);
     await expect(group("Not analyzed").getByRole("link")).toHaveCount(4);
-    for (const name of ["Waiting Developer added today Queued", "Claimed Developer added today Analyzing", "Dropped Developer added today Stalled", "Failed Developer added today Failed"]) {
+    for (const name of ["Waiting Developer Company not named, added today Queued", "Claimed Developer Company not named, added today Analyzing", "Dropped Developer Company not named, added today Stalled", "Failed Developer Company not named, added today Failed"]) {
       await expect(group("Not analyzed").getByRole("link", { name })).toBeVisible();
     }
 

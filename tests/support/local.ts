@@ -115,7 +115,7 @@ export type Match = { requirement: string; explanation: string; profile_item_ids
 
 type VacancyFields = {
   title: string;
-  company?: string;
+  company?: string | null;
   location?: string;
   pay?: string;
   description?: string;
@@ -132,7 +132,7 @@ type VacancyFields = {
 
 /** Adds one vacancy in any state that the functions in the database can leave it in. */
 export async function addVacancy(admin: Admin, user: TestUser, fields: VacancyFields) {
-  const { title, company = "", location = null, pay = null, description = "Fictional.", url = null, searchId = null, claim, analysis } = fields;
+  const { title, company = null, location = null, pay = null, description = "Fictional.", url = null, searchId = null, claim, analysis } = fields;
   const rows = await admin<{ id: string }[]>`
     insert into public.vacancies (
       user_id, title, company, location, pay, description, url, search_id, status, claimed_by_run_id, claim_expires_at, attempts, refused_saves

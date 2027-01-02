@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2027-01-02. Implemented so far: sign-in, the data model and its isolation, the MCP server, the connection of Claude through OAuth, the pages that show the results, the pages where users manage their facts, and the search for vacancies with its criteria. Staging is running, and a scheduled run has completed on it.
+Last updated: 2027-01-02. Implemented so far: sign-in, the data model and its isolation, the MCP server, the connection of Claude through OAuth, the pages that show the results, the pages where users manage their facts, and the search for vacancies with its criteria, at Djinni and at sources that Claude connects to itself. Staging is running, and a scheduled run has completed on it.
 
 ## Overview
 
@@ -19,13 +19,15 @@ The direction matters: Claude calls JobPilot. JobPilot never calls Claude, so it
 Two separate runs, each started by a schedule or by the user asking Claude. The search fills the queue, the analysis empties it:
 
 ```text
-Search (connectors: JobPilot and a job source)
+Search (connectors: JobPilot, and Jobicy or another job source if wanted)
   → start_search            records a search, returns the criteria and the known vacancies
-  → the source's own tools  Claude searches, leaves out what is known or unsuitable, reads the full texts
+  → search_djinni           JobPilot reads Djinni's feed, returns a compact list without known vacancies
+    read_djinni_vacancy     one full text from the feed
+  → the source's own tools  the same at a source with a connector: Claude searches and reads the full texts
   → add_vacancy             once per new vacancy, at most 5; it waits in the queue
 ```
 
-The agent searches, JobPilot remembers. JobPilot has no collector and never opens the address of a vacancy, so nobody can make it call an internal server. The runs are separate because the search meets many texts from strangers and another server, and the analysis reads the profile; see [Prompt injection](#prompt-injection).
+The agent searches, JobPilot remembers. JobPilot has no collector and never opens the address of a vacancy, so nobody can make it call an internal server. The one thing it requests is [the feed of Djinni](#the-feed-of-djinni). The runs are separate because the search meets many texts from strangers and another server, and the analysis reads the profile; see [Prompt injection](#prompt-injection).
 
 ```text
 Analysis (connector: JobPilot only)
@@ -41,24 +43,27 @@ Analysis (connector: JobPilot only)
 | Tool | Input | Effect |
 | --- | --- | --- |
 | `start_search` | `trigger` (`manual` or `scheduled`, default `manual`) | Records a search, returns the criteria and the vacancies of the last 30 days, at most 200 |
-| `add_vacancy` | `search_id`, `title`, `company`, `description`, `url`, optionally `location` and `pay` | Stores one new vacancy as queued, unless it is known |
+| `search_djinni` | `search_id`, `words` (1 to 3), `remote` (default `false`) | Counts the call, returns at most 40 new vacancies of the feed that contain the words: title, category, date, address, the first 300 characters |
+| `read_djinni_vacancy` | `url`, `reference` | Returns the title and the full text from the feed |
+| `add_vacancy` | `search_id`, `url`, `title` and `description`, or for Djinni `reference` in their place, optionally `company`, `location` and `pay` | Stores one new vacancy as queued, unless it is known |
 | `get_profile` | none | Returns the user's confirmed profile items |
 | `get_pending_vacancies` | `limit` (1 to 5, default 5), `trigger` (`manual` or `scheduled`, default `manual`) | Creates a run, claims the oldest queued vacancies, returns them with `run_id` |
 | `save_analysis` | `run_id`, `vacancy_id`, `recommendation`, `matches`, `gaps`, `uncertainties` | Validates and stores one result, marks the vacancy done |
 
-The set is narrow on purpose. No tool deletes data, changes the profile or the criteria, or contacts anyone. The server also sends instructions that explain the order of the calls for both runs, so a client needs no other guidance.
+The set is narrow on purpose. No tool deletes data, changes the profile or the criteria, or contacts a person. The server also sends instructions that explain the order of the calls for both runs, so a client needs no other guidance.
 
 `add_vacancy` stores nothing when:
 
 - a text is missing or too long (title, company, place and pay 200 characters, full text 30,000);
+- an address at Djinni comes with a title or a text from Claude, or its vacancy is no longer in the feed;
 - the address is not `https`, contains a user name or password, or names no public host, such as an IP address;
 - the search is unknown, belongs to someone else or started more than two hours ago;
 - the search already added 5 vacancies;
-- the vacancy is known: the same address, or the same title and company within 60 days. This is a normal answer and not an error, so repeating a call is harmless.
+- the vacancy is known: the same address, or the same title and company within 60 days. Without a company only the address counts, because "Frontend Developer" alone is not one vacancy. This is a normal answer and not an error, so repeating a call is harmless.
 
 The source of a vacancy is the host of its address, not a name that Claude chooses. Addresses are compared without scheme, fragment, tracking parameters and a slash at the end; `vacancy_address_key` lists the parameters. A user can start 5 searches within 24 hours. Without criteria a search does not start.
 
-Place and pay are short texts as the source writes them, such as "Remote, EMEA", because sources often name them outside the full text. An empty one counts as not named, and `get_pending_vacancies` then returns `null`. They are untrusted like the rest of a vacancy, and nothing interprets them.
+Company, place and pay are short texts as the source writes them, such as "Remote, EMEA", because sources often name them outside the full text. An empty one counts as not named, and `get_pending_vacancies` then returns `null`. They are untrusted like the rest of a vacancy, and nothing interprets them.
 
 `save_analysis` rejects a result when:
 
@@ -73,6 +78,18 @@ A user can start 20 runs within 24 hours; only calls that arrive at the same mom
 Validation proves that the evidence exists, not that the reasoning is right. The user still reviews it.
 
 A refusal is a tool error with a code, the reason and one next step, so the model can correct the call. Wrong shapes and wrong evidence count together: the third refusal within a run marks the vacancy `failed`, so a model cannot spend the user's usage limit on one vacancy. For this reason the tools check their input themselves; the SDK would refuse it before it could be counted. A call without valid `run_id` and `vacancy_id` belongs to no vacancy and is not counted; only a limit in the client can stop such a loop. Internal errors reveal no details and tell the client to retry once, then stop.
+
+## The feed of Djinni
+
+Djinni's support recommends its RSS feed and allows 50 requests a minute. Claude could not read it through a connector and would have to copy the long texts, so JobPilot reads it, in `src/lib/djinni/`, and only while a tool call of a signed-in user waits for it.
+
+- **One address.** Host and path are constants. The words go into the query through `URLSearchParams`, so nothing in them changes where the request goes. Redirects are refused, and no cookies or user data are sent. Djinni sees the words and the server of JobPilot.
+- **Limits while reading.** The connection ends after 2 MB or 10 seconds, whatever Djinni announced.
+- **One shape.** `feed.ts` reads five fields without an XML library and expands no entities of its own. Anything unexpected is an error that names no content of the feed, and the tool tells Claude to go on without Djinni.
+- **The filter is checked.** Djinni ignores a filter that it does not know and answers with the 100 latest vacancies of all categories, without an error. So only entries with all the words in title, category or text are returned. Words are compared whole: "Java" does not find "JavaScript".
+- **Remote work is checked in another way.** Only about half of the vacancies that Djinni marks as remote say so in their text. JobPilot therefore asks for the same words with and without `employment=remote`. If the remote answer leaves something out, the filter worked. If both are the same, Claude is told that it was not confirmed.
+- **The text is exact.** `search_djinni` returns a reference with each address: the words of the search. With it JobPilot finds the vacancy again and stores title and text from the feed. Any address at Djinni is treated this way, so Claude cannot pass off a text of its own. Someone who calls the database directly can, but only in their own list.
+- **Few requests.** An answer is kept in memory for 10 minutes, for all users, because it holds nothing personal. The database allows 5 calls of `search_djinni` for each search; with `remote` a call needs two requests. Each server also stops at 25 requests a minute, because reading and adding are not counted.
 
 ## Repeated and interrupted runs
 
@@ -111,8 +128,8 @@ All pages for signed-in users are in one route group, `src/app/(app)/`. Its layo
 | --- | --- |
 | `profile_items` | One fact per row: experience, project, skill, education, language; its period in whole months, and when the user confirmed it. Unconfirmed facts are not evidence |
 | `search_criteria` | One row per user: roles, work formats, place, pay, what to avoid |
-| `searches` | Trigger, start time, how many vacancies were added |
-| `vacancies` | Title, company, place and pay if known, description, source, URL and its key for comparison, the search that added it, status, claim and its expiry, attempts, refused saves |
+| `searches` | Trigger, start time, how many vacancies were added, how often Djinni was searched |
+| `vacancies` | Title, company, place and pay if known (an older row can have an empty company), description, source, URL and its key for comparison, the search that added it, status, claim and its expiry, attempts, refused saves |
 | `analyses` | Matches with evidence, gaps, uncertainties, recommendation |
 | `runs` | Trigger, start and finish time, state, counts |
 
@@ -126,7 +143,7 @@ Isolation has three parts:
 - **RLS policies** decide which rows are visible and writable.
 - **Foreign keys include the owner**, for example `(vacancy_id, user_id)`. Foreign key checks ignore RLS, so without this an analysis could point to another user's vacancy.
 
-Everything in a browser is public, including the publishable key and the user's own token, so users can always call the database API directly. The only way to write is therefore through eight Postgres functions that enforce the rules themselves: `claim_vacancies`, `save_analysis` and `refuse_analysis` for analyses, `start_search` and `add_vacancy` for the search, `save_profile_item` and `delete_profile_item` for facts, and `save_search_criteria`. Each succeeds or fails as a whole.
+Everything in a browser is public, including the publishable key and the user's own token, so users can always call the database API directly. The only way to write is therefore through nine Postgres functions that enforce the rules themselves: `claim_vacancies`, `save_analysis` and `refuse_analysis` for analyses, `start_search`, `count_djinni_call` and `add_vacancy` for the search, `save_profile_item` and `delete_profile_item` for facts, and `save_search_criteria`. Each succeeds or fails as a whole.
 
 The functions are `security definer` and belong to three roles, `analysis_writer`, `vacancy_finder` and `profile_writer`. None can log in or bypass RLS, so a forgotten filter cannot reach another user's rows. The usual owner, `postgres`, does bypass RLS and must never own such a function. All three read what the user can read and may write:
 
@@ -135,7 +152,7 @@ The functions are `security definer` and belong to three roles, `analysis_writer
 | `runs` | Insert a run; update its status, counts of analyzed and failed vacancies, and finish time | Nothing | Nothing |
 | `vacancies` | Update the status, claim, attempts and refused saves | Insert only | Nothing |
 | `analyses` | Insert only | Nothing | Nothing |
-| `searches` | Nothing | Insert; update the count of added vacancies | Nothing |
+| `searches` | Nothing | Insert; update the counts of added vacancies and of calls to Djinni | Nothing |
 | `search_criteria` | Nothing | Nothing | Insert, update |
 | `profile_items` | Nothing | Nothing | Insert, update the content and confirmation, delete |
 
@@ -145,7 +162,7 @@ There are several roles so that a mistake in the code that handles text influenc
 
 **Connected applications cannot change facts or criteria.** Claude's token can call the database past the MCP tools, so the absence of a tool is not enough. Supabase Auth adds the claim `client_id` to every token of an application, also a renewed one, and never to a website session. The functions for facts and criteria refuse a token with this claim, and the write policies of `profile_writer` refuse it again. The policy for reading shows such a token confirmed facts only.
 
-`tests/rls.test.ts` checks reading and refused writes through the public API, as two different users. `tests/writer-role.test.ts` checks the limits of all three roles and of every `security definer` function, `tests/analysis-run.test.ts`, `tests/vacancy-search.test.ts` and `tests/profile.test.ts` cover the functions, also when called directly with invalid data or with the token of an application, and `tests/mcp.test.ts` calls the tools through a real MCP client.
+`tests/rls.test.ts` checks reading and refused writes through the public API, as two different users. `tests/writer-role.test.ts` checks the limits of all three roles and of every `security definer` function, `tests/analysis-run.test.ts`, `tests/vacancy-search.test.ts` and `tests/profile.test.ts` cover the functions, also when called directly with invalid data or with the token of an application, and `tests/mcp.test.ts` calls the tools through a real MCP client. `tests/djinni.test.ts` covers the feed with a server on the same machine in place of Djinni; no test asks the real one.
 
 ## Access
 
@@ -224,10 +241,10 @@ Database migrations follow the same path: local, staging, then production. A mig
 
 A vacancy can contain text aimed at the agent. Defenses:
 
-- narrow tools with no destructive or outbound actions;
+- narrow tools with no destructive actions. Only the words of `search_djinni` leave JobPilot, at most three short ones, and only to Djinni;
 - vacancy text returned in clearly marked data fields;
 - two separate runs: the search meets strangers' texts and another server but not the profile, the analysis the profile but no other server. This is a matter of setup and guidance, JobPilot cannot enforce it;
-- guidance to copy suspicious passages unchanged, so that the user sees what Claude read;
+- texts of Djinni stored without passing through Claude, and for other sources guidance to copy suspicious passages unchanged, so that the user sees what Claude read;
 - a page that shows hidden instructions as text and announces invisible characters;
 - server-side validation of everything written;
 - setup guidance to disable unrelated connectors for the scheduled task, because JobPilot cannot limit tools it does not own.
@@ -252,6 +269,6 @@ Checked on 2026-12-28 against documentation, not yet in practice.
 | Vercel custom environments need Pro; by default previews are protected and production domains are public | [Environments](https://vercel.com/docs/deployments/environments), [Protection](https://vercel.com/docs/deployment-protection) |
 | Supabase Free allows two active projects, includes the OAuth server, and pauses projects after a week of inactivity | [Pricing](https://supabase.com/pricing), [OAuth server](https://supabase.com/docs/guides/auth/oauth-server) |
 | `supabase start` runs all services by default and needs a Docker-compatible runtime | [CLI reference](https://supabase.com/docs/reference/cli/supabase-start), [Local development](https://supabase.com/docs/guides/local-development) |
-| Djinni serves a public RSS feed with full descriptions and no company field; unfiltered it held 100 vacancies. `?primary_keyword=JavaScript` filters it | [Feed](https://djinni.co/jobs/rss/), fetched directly on 2027-01-01 |
+| Djinni serves a public RSS feed with full descriptions and no company, place or pay; it holds at most 100 vacancies. `all_keywords` and `employment` filter it, unknown filters are ignored | [Feed](https://djinni.co/jobs/rss/), fetched directly on 2027-01-02 |
 
 Still to confirm in step 3 of the prototype: linking one repository to two Vercel projects, each with its own production branch.
