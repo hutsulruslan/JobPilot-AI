@@ -122,8 +122,9 @@ the Jobicy connector.
 
 1. Call start_search once, with trigger "scheduled". If it is refused, follow its next_step.
 2. Search every source whose tools you have:
-   - Djinni, with search_djinni of JobPilot. Give 1 to 3 words that a fitting vacancy must contain,
-     such as the main technology, not a whole job title. Set remote to true if the user wants only
+   - Djinni, with search_djinni of JobPilot. Give one word that a fitting vacancy must contain, such as
+     the main technology, not a whole job title. Try other words and spellings in calls of their
+     own, such as "frontend" and "front-end". Set remote to true if the user wants only
      remote work. At most 5 calls.
    - Jobicy, with its search_jobs for each role in the criteria, newest first. Use its filter geo
      for the place where the user can work from.

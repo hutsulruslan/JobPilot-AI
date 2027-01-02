@@ -51,7 +51,9 @@ function separator(tags: string) {
 export function readableText(source: string) {
   const parts = source.split(blocks);
   if (parts.length === 1) return inline(source);
-  return parts.map((part, index) => (index % 2 ? separator(part) : inline(part.trimEnd()))).join("").trim();
+  const text = parts.map((part, index) => (index % 2 ? separator(part) : inline(part.trimEnd()))).join("");
+  // Sources also make gaps with empty paragraphs. One empty line is enough.
+  return text.replace(/\n(?:[^\S\n]*\n)+/g, "\n\n").trim();
 }
 
 // Everything that a browser shows as nothing: direction controls, zero-width and tag characters, variation
