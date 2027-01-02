@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: The tool set is narrow
-The system SHALL expose exactly six tools: `start_search`, `add_vacancy`, `get_profile`, `propose_profile_items`, `get_pending_vacancies` and `save_analysis`. None of them SHALL change, confirm or delete an existing fact.
+The system SHALL expose exactly eight tools: `start_search`, `search_djinni`, `read_djinni_vacancy`, `add_vacancy`, `get_profile`, `propose_profile_items`, `get_pending_vacancies` and `save_analysis`. None of them SHALL change, confirm or delete an existing fact.
 
 #### Scenario: Client lists the tools
 - **WHEN** a connected client asks for the available tools
@@ -15,6 +15,10 @@ The system SHALL tell a connecting client in which order to use the tools for a 
 #### Scenario: Client connects without other guidance
 - **WHEN** a client connects and reads the server instructions
 - **THEN** it can complete an analysis run without instructions from any other source
+
+#### Scenario: Search without other guidance
+- **WHEN** a client is also connected to a job source and the user asks for new vacancies
+- **THEN** it can complete a search without instructions from any other source
 
 #### Scenario: Import without other guidance
 - **WHEN** a user gives a CV to a connected client and asks to import it

@@ -37,7 +37,7 @@ On a screen at least 1000 pixels wide, the system SHALL show the list beside the
 - **THEN** the vacancy of that address is shown
 
 ### Requirement: Every match shows its evidence
-The page of an analyzed vacancy SHALL show for each match the requirement, the explanation, and the title of every profile item that the match cites, and SHALL show gaps and open questions separately from matches.
+The page of an analyzed vacancy SHALL show for each match the requirement, the explanation, and the title of every profile item that the match cites, and SHALL show gaps and open questions separately from matches. It SHALL mark a cited item that the user changed after the run started.
 
 #### Scenario: Match with evidence
 - **WHEN** a match cites two profile items
@@ -46,6 +46,14 @@ The page of an analyzed vacancy SHALL show for each match the requirement, the e
 #### Scenario: Evidence changed later
 - **WHEN** a cited profile item no longer exists or is no longer confirmed
 - **THEN** the match stays visible and says that this evidence is no longer available
+
+#### Scenario: Evidence edited later
+- **WHEN** the user has edited a cited profile item after the run started
+- **THEN** its current title is shown together with a note that the fact has changed since the analysis
+
+#### Scenario: Evidence saved without changes
+- **WHEN** the user has opened and saved a cited profile item without changing it
+- **THEN** no note appears
 
 #### Scenario: No matches
 - **WHEN** an analysis has no matches
@@ -115,3 +123,84 @@ When data cannot be loaded, the system SHALL say so and offer to try again, and 
 #### Scenario: Database does not answer
 - **WHEN** reading the vacancies fails
 - **THEN** the user sees that loading failed, without internal details
+
+### Requirement: Lines connect requirements with their evidence
+Where there is room for two columns, the page of an analyzed vacancy SHALL show each cited fact once and connect every match with the facts it cites. Gaps SHALL have no line. The same connections SHALL be available as text to screen readers and wherever there is no room for lines.
+
+#### Scenario: Shared fact
+- **WHEN** two matches cite the same fact
+- **THEN** the fact is shown once, with a line from each match
+
+#### Scenario: One match in focus
+- **WHEN** a user points at a match or reaches it with the keyboard
+- **THEN** its lines and facts stand out from the others
+
+#### Scenario: Narrow space
+- **WHEN** there is no room for two columns
+- **THEN** the facts are listed inside each match, without lines
+
+#### Scenario: Changed or missing evidence
+- **WHEN** a cited fact was edited or deleted after the run
+- **THEN** the same notes are shown as without lines
+
+#### Scenario: Size changes
+- **WHEN** the window, the text size or the font changes the position of a box
+- **THEN** the lines still end at their boxes
+
+### Requirement: The latest search is visible
+The vacancies page SHALL show when the latest search started, whether Claude reported it as manual or scheduled, and how many vacancies it added.
+
+#### Scenario: Nothing new
+- **WHEN** the latest search added no vacancies
+- **THEN** the page says that Claude searched and found nothing new
+
+#### Scenario: Never searched
+- **WHEN** no search was ever started
+- **THEN** the page says what is missing: the criteria, or a search by Claude
+
+### Requirement: Place and pay are visible
+The page of a vacancy SHALL show its place and its pay when they are known, and SHALL NOT show an empty entry when they are not.
+
+#### Scenario: Only the place is known
+- **WHEN** a user opens a vacancy that has a place and no pay
+- **THEN** the page shows the place and nothing about the pay
+
+### Requirement: The text of a vacancy is readable
+The page of a vacancy SHALL show its text without formatting tags that have no attributes, with paragraphs and list entries on lines of their own, and with entities decoded. Comments, tags with attributes and unknown tags SHALL stay visible as text. The stored text SHALL NOT change, and the page SHALL NOT render HTML from a vacancy.
+
+#### Scenario: Formatted text
+- **WHEN** a vacancy contains `<p>`, `<ul>`, `<li>` and `&amp;`
+- **THEN** the page shows paragraphs, list entries and "&" without tags
+
+#### Scenario: Instruction in a comment
+- **WHEN** a vacancy contains an HTML comment or a tag with words in an attribute
+- **THEN** the user sees it as text
+
+### Requirement: Invisible characters are announced
+The page of a vacancy SHALL warn when its title, company or text contains invisible characters that can hide text or change its direction, and SHALL say how many there are. Characters that ordinary text needs, such as the joiners inside emoji, SHALL NOT cause a warning.
+
+#### Scenario: Hidden text
+- **WHEN** a vacancy contains text written with invisible Unicode tag characters
+- **THEN** the page warns that Claude may have read something that the user cannot see
+
+#### Scenario: Ordinary text
+- **WHEN** a vacancy contains emoji, Ukrainian text and line breaks
+- **THEN** there is no warning
+
+### Requirement: The origin of a text is stated
+The page of a vacancy from a search SHALL say beside the link to the original whether the assistant copied the text or JobPilot took it from the source.
+
+#### Scenario: Added by Claude
+- **WHEN** a user opens a vacancy that an assistant copied
+- **THEN** the source is named with a link, and the page says that the assistant copied the text
+
+#### Scenario: Taken from the feed
+- **WHEN** a user opens a vacancy from Djinni
+- **THEN** the source is named with a link, and the page says that JobPilot took the text from it
+
+### Requirement: A missing company is stated
+The list and the page of a vacancy SHALL say that the company is not named when it is unknown.
+
+#### Scenario: Vacancy without a company
+- **WHEN** a user opens a vacancy without a company
+- **THEN** the page says "Company not named" in its place

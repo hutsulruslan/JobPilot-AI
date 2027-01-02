@@ -22,7 +22,7 @@
 
 - [x] 5.1 Update `docs/design-system.md` and the page section of `docs/architecture.md`; they match the site
 - [x] 5.2 Check all pages with axe in both themes, with motion on and off, at 360, 800 and 1280 px and by keyboard; no content security policy errors
-- [ ] 5.3 Lint, types, unit and browser tests pass, and CI is green on the pull request
+- [x] 5.3 Lint, types, unit and browser tests pass, and CI is green on the pull request
 
 ## Workflow follow-up
 
