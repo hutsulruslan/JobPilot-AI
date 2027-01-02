@@ -17,7 +17,7 @@
 
 ## 4. Pages
 
-- [ ] 4.1 Show a missing company in the list and on the page, and who copied the text; browser tests cover both
+- [x] 4.1 Show a missing company in the list and on the page, and who copied the text; browser tests cover both
 
 ## 5. Trial with an agent
 

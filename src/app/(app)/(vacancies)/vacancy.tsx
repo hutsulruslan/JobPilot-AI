@@ -4,7 +4,7 @@ import { button } from "@/components/button";
 import { LocalTime } from "@/components/local-time";
 import { pagePadding } from "@/components/page";
 import { describeFact } from "@/lib/profile/present";
-import { changedSince, countResults, vacancyState } from "@/lib/vacancies/present";
+import { changedSince, companyName, countResults, vacancyState } from "@/lib/vacancies/present";
 import { readConfirmedFacts, type FullVacancy } from "@/lib/vacancies/read";
 import { countInvisible } from "@/lib/vacancies/source-text";
 import { Evidence, type CitedFact } from "./evidence";
@@ -29,21 +29,14 @@ export function Vacancy({ vacancy, Title, Heading }: { vacancy: FullVacancy } & 
             <Badge state={vacancyState(vacancy)} />
           </span>
         </div>
-        {(vacancy.company || analysis) && (
-          <p className="text-muted">
-            {vacancy.company && (
-              <>
-                <bdi className="outside-text">{vacancy.company}</bdi>
-                {analysis && ". "}
-              </>
-            )}
-            {analysis && (
-              <>
-                Analyzed by your Claude, <LocalTime value={analysis.created_at} />, {analysis.runs.trigger} run
-              </>
-            )}
-          </p>
-        )}
+        <p className="text-muted">
+          <bdi className="outside-text">{companyName(company)}</bdi>
+          {analysis && (
+            <>
+              . Analyzed by your Claude, <LocalTime value={analysis.created_at} />, {analysis.runs.trigger} run
+            </>
+          )}
+        </p>
         {(location || pay) && (
           <dl className="flex flex-wrap gap-x-6 gap-y-1">
             <Detail name="Place" text={location} />

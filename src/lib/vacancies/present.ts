@@ -63,6 +63,9 @@ export function changedSince(run: { started_at: string }, fact: { confirmed_at: 
   return fact.confirmed_at !== null && Date.parse(fact.confirmed_at) > Date.parse(run.started_at);
 }
 
+/** Older rows have an empty text instead of none. */
+export const companyName = (company: string | null) => company || "Company not named";
+
 /** Null unless the address opens a website. Anything else, such as "javascript:", must not become a link. */
 export function parseSourceUrl(address: string | null) {
   const url = address === null ? null : URL.parse(address);

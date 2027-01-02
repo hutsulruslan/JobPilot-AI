@@ -38,7 +38,9 @@ export function OriginalText({ vacancy }: { vacancy: FullVacancy }) {
         </a>
       )}
       {vacancy.search_id && (
-        <p className="text-small text-muted">Your Claude copied this text. The original decides.</p>
+        <p className="text-small text-muted">
+          {source?.host === "djinni.co" ? "JobPilot took this text from Djinni." : "Your Claude copied this text."} The original decides.
+        </p>
       )}
     </div>
   );

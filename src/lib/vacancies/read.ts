@@ -15,7 +15,7 @@ const trigger = z.enum(["manual", "scheduled"]);
 const listedVacancy = z.object({
   id: z.string(),
   title: z.string(),
-  company: z.string(),
+  company: z.string().nullable(),
   status,
   claim_expires_at: z.string().nullable(),
   created_at: z.string(),
@@ -32,7 +32,7 @@ const listedVacancy = z.object({
 const fullVacancy = z.object({
   id: z.string(),
   title: z.string(),
-  company: z.string(),
+  company: z.string().nullable(),
   location: z.string().nullable(),
   pay: z.string().nullable(),
   description: z.string(),

@@ -1,6 +1,6 @@
 import { Badge } from "@/components/badge";
 import { LocalDay } from "@/components/local-time";
-import { countBriefly, groupVacancies, vacancyState } from "@/lib/vacancies/present";
+import { companyName, countBriefly, groupVacancies, vacancyState } from "@/lib/vacancies/present";
 import type { ListedVacancy } from "@/lib/vacancies/read";
 import { VacancyLink } from "./vacancy-link";
 
@@ -35,12 +35,7 @@ export function VacancyList({ vacancies }: { vacancies: ListedVacancy[] }) {
                     {vacancy.title}
                   </span>
                   <span className="text-small text-muted">
-                    {vacancy.company && (
-                      <>
-                        <bdi className="outside-text">{vacancy.company}</bdi>,{" "}
-                      </>
-                    )}
-                    added <LocalDay value={vacancy.created_at} />
+                    <bdi className="outside-text">{companyName(vacancy.company)}</bdi>, added <LocalDay value={vacancy.created_at} />
                   </span>
                   <span className="text-small text-muted">
                     {vacancy.analyses ? (
