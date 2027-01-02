@@ -1,6 +1,7 @@
 import type { StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { isDjinni } from "@/lib/djinni/search";
+import { vacancyAddress } from "@/lib/vacancies/schema";
 
 /** Postgres cannot store NUL or half of a surrogate pair, so refuse them here, where the model gets a usable error. */
 const textOrNothing = (maxLength: number) =>
@@ -16,31 +17,6 @@ const text = (maxLength: number) => textOrNothing(maxLength).min(1);
 // this server. Change them there too, in a new migration.
 const shortText = text(500);
 const notes = z.array(shortText).max(20);
-
-/** A public host name, as in add_vacancy. The URL standard has already put the address into its normal form. */
-const safeAddress = /^https:\/\/([a-z0-9_-]+\.)+[a-z][a-z0-9-]*(:[0-9]{1,5})?\/[!-~]*$/;
-
-const vacancyAddress = z
-  .string()
-  .trim()
-  .transform((value, context) => {
-    const url = URL.parse(value);
-    const problem =
-      url?.protocol !== "https:"
-        ? "Give the full address of the vacancy. It must start with https://."
-        : url.username || url.password
-          ? "The address must not contain a user name or password."
-          : !safeAddress.test(url.href)
-            ? "The address must name a public website."
-            : url.href.length > 2000
-              ? "The address can have at most 2000 characters."
-              : null;
-    if (!url || problem) {
-      context.addIssue({ code: "custom", message: problem ?? "" });
-      return z.NEVER;
-    }
-    return url.href;
-  });
 
 /**
  * Undefined when the source does not name it. An empty text means the same: refusing it would make the

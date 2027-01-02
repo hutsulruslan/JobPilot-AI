@@ -2,6 +2,7 @@ import { cache } from "react";
 import { z } from "zod";
 import { kinds } from "@/lib/profile/schema";
 import { createClient } from "@/lib/supabase/server";
+import { decisions } from "./schema";
 
 // Reads with the session of the signed-in user. There is no user filter on purpose: RLS decides
 // which rows exist. Every failure is thrown, so that it never looks like an empty result.
@@ -10,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 const recommendation = z.enum(["apply", "consider", "skip"]);
 const status = z.enum(["queued", "analyzing", "done", "failed"]);
 
+const decision = z.enum(decisions).nullable();
 const trigger = z.enum(["manual", "scheduled"]);
 
 const listedVacancy = z.object({
@@ -19,6 +21,8 @@ const listedVacancy = z.object({
   status,
   claim_expires_at: z.string().nullable(),
   created_at: z.string(),
+  decision,
+  decided_at: z.string().nullable(),
   analyses: z
     .object({
       recommendation,
@@ -38,6 +42,11 @@ const fullVacancy = z.object({
   description: z.string(),
   url: z.string().nullable(),
   search_id: z.string().nullable(),
+  source: z.string(),
+  created_at: z.string(),
+  decision,
+  decision_reason: z.string().nullable(),
+  decided_at: z.string().nullable(),
   status,
   claim_expires_at: z.string().nullable(),
   attempts: z.number(),
@@ -84,7 +93,7 @@ export const readVacancies = cache(async () => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("vacancies")
-    .select("id, title, company, status, claim_expires_at, created_at, analyses(recommendation, matches, gaps, uncertainties)")
+    .select("id, title, company, status, claim_expires_at, created_at, decision, decided_at, analyses(recommendation, matches, gaps, uncertainties)")
     .order("created_at", { ascending: false })
     .order("id")
     // shortcut: shows the newest 1000, the most that the API returns; add pages with the filters.
@@ -101,7 +110,7 @@ export const readVacancy = cache(async (id: string) => {
   const { data, error } = await supabase
     .from("vacancies")
     .select(
-      "id, title, company, location, pay, description, url, search_id, status, claim_expires_at, attempts, refused_saves, analyses(recommendation, created_at, runs(started_at, trigger), matches, gaps, uncertainties)",
+      "id, title, company, location, pay, description, url, search_id, source, created_at, decision, decision_reason, decided_at, status, claim_expires_at, attempts, refused_saves, analyses(recommendation, created_at, runs(started_at, trigger), matches, gaps, uncertainties)",
     )
     .eq("id", id)
     .maybeSingle();

@@ -5,5 +5,7 @@ const base =
 export const button = {
   primary: `${base} bg-ink text-canvas hover:opacity-88`,
   secondary: `${base} bg-raised hover:bg-line`,
+  /** Without a surface and padding, so it lines up with the text beside it. */
+  quiet: "inline-flex min-h-11 items-center gap-2 rounded-control font-medium whitespace-nowrap text-muted transition-colors hover:text-ink",
   danger: `${base} border border-fail text-fail hover:bg-raised`,
 };

@@ -122,23 +122,31 @@ type VacancyFields = {
   url?: string;
   /** The search that added it. */
   searchId?: string;
+  /** Together with an analysis, the state of a new one. Without it, "done". */
   status?: "queued" | "analyzing" | "failed";
   /** The run that holds the vacancy, and until when. Together with the status "analyzing". */
   claim?: { runId: string; expiresAt: Date };
   attempts?: number;
   refusedSaves?: number;
+  /** "user" for a vacancy that the user added. */
+  source?: string;
+  decision?: "applied" | "later" | "declined";
+  reason?: string;
+  decidedAt?: Date;
   analysis?: { recommendation: "apply" | "consider" | "skip"; matches?: Match[]; gaps?: string[]; uncertainties?: string[] };
 };
 
 /** Adds one vacancy in any state that the functions in the database can leave it in. */
 export async function addVacancy(admin: Admin, user: TestUser, fields: VacancyFields) {
-  const { title, company = null, location = null, pay = null, description = "Fictional.", url = null, searchId = null, claim, analysis } = fields;
+  const { title, company = null, location = null, pay = null, description = "Fictional.", url = null, searchId = null, claim, analysis, decision = null } = fields;
   const rows = await admin<{ id: string }[]>`
     insert into public.vacancies (
-      user_id, title, company, location, pay, description, url, search_id, status, claimed_by_run_id, claim_expires_at, attempts, refused_saves
+      user_id, title, company, location, pay, description, url, search_id, status, claimed_by_run_id, claim_expires_at, attempts, refused_saves,
+      source, decision, decision_reason, decided_at
     ) values (
-      ${user.id}, ${title}, ${company}, ${location}, ${pay}, ${description}, ${url}, ${searchId}, ${analysis ? "done" : (fields.status ?? "queued")},
-      ${claim?.runId ?? null}, ${claim?.expiresAt ?? null}, ${fields.attempts ?? 0}, ${fields.refusedSaves ?? 0}
+      ${user.id}, ${title}, ${company}, ${location}, ${pay}, ${description}, ${url}, ${searchId}, ${fields.status ?? (analysis ? "done" : "queued")},
+      ${claim?.runId ?? null}, ${claim?.expiresAt ?? null}, ${fields.attempts ?? 0}, ${fields.refusedSaves ?? 0},
+      ${fields.source ?? "manual"}, ${decision}, ${fields.reason ?? null}, ${decision && (fields.decidedAt ?? new Date())}
     ) returning id`;
   const { id } = single(rows);
   if (analysis) {
@@ -183,9 +191,9 @@ export async function addRun(admin: Admin, user: TestUser, fields: RunFields = {
 export const breakReading = (admin: Admin, user: TestUser, table: "vacancies" | "profile_items" = "vacancies") =>
   breakAccess(admin, user, table, "for select to authenticated using");
 
-/** The same for every change of this user's facts or criteria. Reading them still works. */
-export const breakSaving = (admin: Admin, user: TestUser, table: "profile_items" | "search_criteria" = "profile_items") =>
-  breakAccess(admin, user, table, "for all to profile_writer using");
+/** The same for every change that this user makes on the website. Reading still works. */
+export const breakSaving = (admin: Admin, user: TestUser, table: "profile_items" | "search_criteria" | "vacancies" = "profile_items") =>
+  breakAccess(admin, user, table, `for all to ${table === "vacancies" ? "vacancy_keeper" : "profile_writer"} using`);
 
 /** For this user only: the length of the id is 36, so the policy divides by zero. */
 async function breakAccess(admin: Admin, user: TestUser, table: string, scope: string) {

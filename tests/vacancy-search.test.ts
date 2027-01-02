@@ -177,6 +177,7 @@ describe("starting a search", () => {
       search_id: expect.any(String),
       criteria: { roles: criteria.p_roles, work_formats: ["remote"], location: "Ukraine", pay: criteria.p_pay, avoid: criteria.p_avoid },
       known_vacancies: [{ title: "Known", company: "Example Corp", url: "https://jobs.example.test/known" }],
+      decisions: [],
     });
     expect((await searches()).map((search) => [search.id, search.trigger, search.added_count])).toEqual([
       [first.search_id, "manual", 1],

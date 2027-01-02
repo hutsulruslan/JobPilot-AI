@@ -255,7 +255,7 @@ test.describe("a found vacancy", () => {
       ["https://djinni.co.example.test/jobs/1-fictional/", "Your Claude copied this text. The original decides.", "JobPilot took"],
     ] as const) {
       await page.goto(`/vacancies/${await addVacancy(admin, user, { title: "Found", url, searchId })}`);
-      await expect(article(page).getByRole("link")).toHaveAttribute("href", url);
+      for (const link of await article(page).getByRole("link").all()) await expect(link).toHaveAttribute("href", url);
       await expect(article(page)).toContainText(says);
       await expect(article(page)).not.toContainText(saysNot);
     }

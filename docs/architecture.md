@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2027-01-02. Implemented so far: sign-in, the data model and its isolation, the MCP server, the connection of Claude through OAuth, the pages that show the results, the pages where users manage their facts, and the search for vacancies with its criteria, at Djinni and at sources that Claude connects to itself. Staging is running, and a scheduled run has completed on it.
+Last updated: 2027-01-02. Implemented so far: sign-in, the data model and its isolation, the MCP server, the connection of Claude through OAuth, the pages that show the results, the pages where users manage their facts, the search for vacancies with its criteria, at Djinni and at sources that Claude connects to itself, and the decisions of the user with vacancies that they add. Staging is running, and a scheduled run has completed on it.
 
 ## Overview
 
@@ -20,7 +20,7 @@ Two separate runs, each started by a schedule or by the user asking Claude. The 
 
 ```text
 Search (connectors: JobPilot, and Jobicy or another job source if wanted)
-  → start_search            records a search, returns the criteria and the known vacancies
+  → start_search            records a search, returns the criteria, the known vacancies and the latest decisions
   → search_djinni           JobPilot reads Djinni's feed, returns a compact list without known vacancies
     read_djinni_vacancy     one full text from the feed
   → the source's own tools  the same at a source with a connector: Claude searches and reads the full texts
@@ -38,17 +38,19 @@ Analysis (connector: JobPilot only)
   → the UI shows results and run state
 ```
 
+The user closes the circle. They decide about each vacancy, and the next search receives the decisions; see [Decisions](#decisions).
+
 ## MCP tools (prototype)
 
 | Tool | Input | Effect |
 | --- | --- | --- |
-| `start_search` | `trigger` (`manual` or `scheduled`, default `manual`) | Records a search, returns the criteria and the vacancies of the last 30 days, at most 200 |
+| `start_search` | `trigger` (`manual` or `scheduled`, default `manual`) | Records a search, returns the criteria, the vacancies of the last 30 days, at most 200, and the latest 20 decisions of the last 60 days |
 | `search_djinni` | `search_id`, `words` (1 to 3), `remote` (default `false`) | Counts the call, returns at most 40 new vacancies of the feed that contain the words: title, category, date, address, the first 300 characters |
 | `read_djinni_vacancy` | `url`, `reference` | Returns the title and the full text from the feed |
 | `add_vacancy` | `search_id`, `url`, `title` and `description`, or for Djinni `reference` in their place, optionally `company`, `location` and `pay` | Stores one new vacancy as queued, unless it is known |
 | `get_profile` | none | Returns the user's confirmed profile items |
-| `get_pending_vacancies` | `limit` (1 to 5, default 5), `trigger` (`manual` or `scheduled`, default `manual`) | Creates a run, claims the oldest queued vacancies, returns them with `run_id` |
-| `save_analysis` | `run_id`, `vacancy_id`, `recommendation`, `matches`, `gaps`, `uncertainties` | Validates and stores one result, marks the vacancy done |
+| `get_pending_vacancies` | `limit` (1 to 5, default 5), `trigger` (`manual` or `scheduled`, default `manual`) | Creates a run, claims the oldest queued vacancies that are neither applied nor declined, returns them with `run_id` |
+| `save_analysis` | `run_id`, `vacancy_id`, `recommendation`, `matches`, `gaps`, `uncertainties` | Validates and stores one result, in place of one from an earlier run, marks the vacancy done |
 
 The set is narrow on purpose. No tool deletes data, changes the profile or the criteria, or contacts a person. The server also sends instructions that explain the order of the calls for both runs, so a client needs no other guidance.
 
@@ -59,7 +61,7 @@ The set is narrow on purpose. No tool deletes data, changes the profile or the c
 - the address is not `https`, contains a user name or password, or names no public host, such as an IP address;
 - the search is unknown, belongs to someone else or started more than two hours ago;
 - the search already added 5 vacancies;
-- the vacancy is known: the same address, or the same title and company within 60 days. Without a company only the address counts, because "Frontend Developer" alone is not one vacancy. This is a normal answer and not an error, so repeating a call is harmless.
+- the vacancy is known: the same address, or the same title and company within 60 days, without a limit if the user declined it. Without a company only the address counts, because "Frontend Developer" alone is not one vacancy. This is a normal answer and not an error, so repeating a call is harmless.
 
 The source of a vacancy is the host of its address, not a name that Claude chooses. Addresses are compared without scheme, fragment, tracking parameters and a slash at the end; `vacancy_address_key` lists the parameters. A user can start 5 searches within 24 hours. Without criteria a search does not start.
 
@@ -98,12 +100,24 @@ Djinni's support recommends its RSS feed and allows 50 requests a minute. Claude
 - A claim expires after 30 minutes. The next `get_pending_vacancies` call, not a timer, returns the vacancy to the queue and marks the old run `failed`. When the third claim of a vacancy expires, it becomes `failed`.
 - A late result is accepted as long as no other run has started.
 - There is one current analysis per vacancy, so repeating a call cannot create duplicates. A repeated save changes nothing.
+- The user can send an analyzed or failed vacancy back to the queue. Its analysis stays until `save_analysis` of another run replaces it, so a run that fails or never happens costs nothing.
+
+## Decisions
+
+A vacancy has three states that do not depend on each other: where it is in the queue (`status`), what Claude recommends (`analyses`), and what the user decided (`decision`: `applied`, `later`, `declined` or nothing). A decision never changes the recommendation, so a difference between the two stays visible. "Applied" records what the user did at the source. JobPilot sends nothing.
+
+- **They end the work.** Applied and declined vacancies are not claimed. When the user takes the decision back, the vacancy waits again. An analysis that has already begun is finished.
+- **They teach the search, not the analysis.** `start_search` returns them with the reasons. The guidance says that the criteria come first, that one "declined" without a reason is no rule, and that a reason never goes to a source. JobPilot cannot enforce the last one. The analysis compares a vacancy with facts, and an opinion is not evidence, so it does not receive them.
+- **Three kinds of text stay apart.** In `start_search`, the title and the company are `untrusted_content`; the decision and the reason, which the user wrote, stand beside it.
+- **Only the website decides.** The functions refuse the token of a connected application, so an assistant that follows a hidden instruction cannot decline a good vacancy.
+
+The user can also add a vacancy, for platforms that forbid automation. They paste the text; JobPilot stores the address and does not open it. Such a row has the source `user`, which cannot be the host of an address. The rule for a known vacancy, `find_known_vacancy`, is the same as for a search, and at most 50 fit into 24 hours.
 
 ## Results pages
 
 All pages for signed-in users are in one route group, `src/app/(app)/`. Its layout checks the session once and holds the menu, and its `not-found.tsx` and `error.tsx` keep the menu. The check is only a friendly redirect: RLS protects the data, and every Server Action uses the user's own session. An address without a page is caught by `[...missing]`, so its answer has the menu too.
 
-`/` shows the latest search, the latest run and the list of vacancies, `/vacancies/[id]` one vacancy. Both are Server Components in an inner group, `(vacancies)/`, and share its layout, which holds the list. The browser therefore keeps the list, with its scroll position, while the vacancy beside it changes. The list can be older than the open vacancy until the page is reloaded.
+`/` shows the latest search, the latest run and the list of vacancies, `/vacancies/[id]` one vacancy. Both are Server Components in an inner group, `(vacancies)/`, and share its layout, which holds the list. The browser therefore keeps the list, with its scroll position, while the vacancy beside it changes. The list can be older than the open vacancy until the page is reloaded or the user changes something: each action loads the layout again.
 
 - **Reading** happens in `src/lib/vacancies/read.ts`, with the user's session and under RLS. Every failure is thrown and ends in `src/app/(app)/error.tsx`, so it never looks like an empty list. That file stands above the inner group, because an error page does not catch errors of the layout beside it. `src/app/error.tsx` remains for failures of the shared layout itself.
 - **Two states are derived**, because nothing in the database changes when a claim expires: a running run without a valid claim, and a vacancy whose claim has expired, are shown as stalled.
@@ -114,13 +128,17 @@ All pages for signed-in users are in one route group, `src/app/(app)/`. Its layo
 - **Invisible characters are counted when the page is shown.** `countInvisible` in the same file finds tag characters, direction controls, zero-width characters and others that hide text, and leaves out those that emoji and some scripts need. The page warns and removes nothing.
 - **A foreign id answers like an unknown one.** RLS hides the row, so the code cannot tell them apart either.
 
+The list has the vacancies without a decision first, then Later, Applied and Not for me. The last two are closed `<details>`, and one opens by itself for the vacancy that the page shows. The home page shows the first vacancy of the list, which changes with a decision, so a decision there leads to the page of the vacancy.
+
+`/vacancies/new` is the form for an own vacancy. `src/lib/vacancies/schema.ts` has its rules and those of a decision, which the database repeats, and `actions.ts` the three Server Actions.
+
 `/vacancies/criteria` holds the one form with what the user is looking for. `src/lib/search/` has its Zod schema, which repeats the rules of `save_search_criteria`, and the action. The page is reached from the latest search, not from the menu.
 
 `/connections` reads the connected applications from Supabase Auth and the time of the latest run from the database. It says when the list could not be loaded instead of showing no connection.
 
 `/settings` stores theme and motion in two cookies through a Server Action. The root layout reads them on each request and sets `data-theme` and `data-motion` on `<html>`, so the first paint is already right. A cookie can hold any text, so only the known words get through; anything else counts as the setting of the device. The cookies hold nothing about the user.
 
-`tests/browser/results.spec.ts` covers all states, two color settings, narrow and wide screens, and the keyboard. Beside it, `search.spec.ts` covers the criteria, the latest search and what the page of a found vacancy adds, `app-shell.spec.ts` the menu and connections, `appearance.spec.ts` theme and motion, `evidence.spec.ts` the lines, and `accessibility.spec.ts` checks every page with axe.
+`tests/browser/results.spec.ts` covers all states, two color settings, narrow and wide screens, and the keyboard. Beside it, `search.spec.ts` covers the criteria, the latest search and what the page of a found vacancy adds, `decisions.spec.ts` decisions, own vacancies and new analyses, `app-shell.spec.ts` the menu and connections, `appearance.spec.ts` theme and motion, `evidence.spec.ts` the lines, and `accessibility.spec.ts` checks every page with axe.
 
 ## Data model (prototype)
 
@@ -129,7 +147,7 @@ All pages for signed-in users are in one route group, `src/app/(app)/`. Its layo
 | `profile_items` | One fact per row: experience, project, skill, education, language; its period in whole months, and when the user confirmed it. Unconfirmed facts are not evidence |
 | `search_criteria` | One row per user: roles, work formats, place, pay, what to avoid |
 | `searches` | Trigger, start time, how many vacancies were added, how often Djinni was searched |
-| `vacancies` | Title, company, place and pay if known (an older row can have an empty company), description, source, URL and its key for comparison, the search that added it, status, claim and its expiry, attempts, refused saves |
+| `vacancies` | Title, company, place and pay if known (an older row can have an empty company), description, source, URL and its key for comparison, the search that added it, status, claim and its expiry, attempts, refused saves, the decision with its reason and time |
 | `analyses` | Matches with evidence, gaps, uncertainties, recommendation |
 | `runs` | Trigger, start and finish time, state, counts |
 
@@ -143,26 +161,26 @@ Isolation has three parts:
 - **RLS policies** decide which rows are visible and writable.
 - **Foreign keys include the owner**, for example `(vacancy_id, user_id)`. Foreign key checks ignore RLS, so without this an analysis could point to another user's vacancy.
 
-Everything in a browser is public, including the publishable key and the user's own token, so users can always call the database API directly. The only way to write is therefore through nine Postgres functions that enforce the rules themselves: `claim_vacancies`, `save_analysis` and `refuse_analysis` for analyses, `start_search`, `count_djinni_call` and `add_vacancy` for the search, `save_profile_item` and `delete_profile_item` for facts, and `save_search_criteria`. Each succeeds or fails as a whole.
+Everything in a browser is public, including the publishable key and the user's own token, so users can always call the database API directly. The only way to write is therefore through twelve Postgres functions that enforce the rules themselves: `claim_vacancies`, `save_analysis` and `refuse_analysis` for analyses, `start_search`, `count_djinni_call` and `add_vacancy` for the search, `save_profile_item` and `delete_profile_item` for facts, `save_search_criteria`, and `decide_vacancy`, `request_analysis` and `add_own_vacancy` for the decisions of the user. Each succeeds or fails as a whole.
 
-The functions are `security definer` and belong to three roles, `analysis_writer`, `vacancy_finder` and `profile_writer`. None can log in or bypass RLS, so a forgotten filter cannot reach another user's rows. The usual owner, `postgres`, does bypass RLS and must never own such a function. All three read what the user can read and may write:
+The functions are `security definer` and belong to four roles, `analysis_writer`, `vacancy_finder`, `vacancy_keeper` and `profile_writer`. None can log in or bypass RLS, so a forgotten filter cannot reach another user's rows. The usual owner, `postgres`, does bypass RLS and must never own such a function. All four read what the user can read and may write:
 
-| Table | `analysis_writer` | `vacancy_finder` | `profile_writer` |
-| --- | --- | --- | --- |
-| `runs` | Insert a run; update its status, counts of analyzed and failed vacancies, and finish time | Nothing | Nothing |
-| `vacancies` | Update the status, claim, attempts and refused saves | Insert only | Nothing |
-| `analyses` | Insert only | Nothing | Nothing |
-| `searches` | Nothing | Insert; update the counts of added vacancies and of calls to Djinni | Nothing |
-| `search_criteria` | Nothing | Nothing | Insert, update |
-| `profile_items` | Nothing | Nothing | Insert, update the content and confirmation, delete |
+| Table | `analysis_writer` | `vacancy_finder` | `vacancy_keeper` | `profile_writer` |
+| --- | --- | --- | --- | --- |
+| `runs` | Insert a run; update its status, counts of analyzed and failed vacancies, and finish time | Nothing | Nothing | Nothing |
+| `vacancies` | Update the status, claim, attempts and refused saves | Insert only | Insert; update the decision, the status and the attempts | Nothing |
+| `analyses` | Insert, or replace the contents | Nothing | Nothing | Nothing |
+| `searches` | Nothing | Insert; update the counts of added vacancies and of calls to Djinni | Nothing | Nothing |
+| `search_criteria` | Nothing | Nothing | Nothing | Insert, update |
+| `profile_items` | Nothing | Nothing | Nothing | Insert, update the content and confirmation, delete |
 
 There are several roles so that a mistake in the code that handles text influenced by vacancies cannot change the evidence it is checked against, or what the user is looking for. Nothing but facts can be deleted. Only signed-in users can call the functions, which take the user from the token, never from an argument.
 
-`add_vacancy` handles one call at a time for each user, with an advisory lock. Otherwise two calls at the same moment could both find nothing known and both store the vacancy. The key of the address also has a unique index.
+`add_vacancy` and `add_own_vacancy` handle one call at a time for each user, with the same advisory lock. Otherwise two calls at the same moment could both find nothing known and both store the vacancy. The key of the address also has a unique index.
 
-**Connected applications cannot change facts or criteria.** Claude's token can call the database past the MCP tools, so the absence of a tool is not enough. Supabase Auth adds the claim `client_id` to every token of an application, also a renewed one, and never to a website session. The functions for facts and criteria refuse a token with this claim, and the write policies of `profile_writer` refuse it again. The policy for reading shows such a token confirmed facts only.
+**Connected applications cannot change facts or criteria, and cannot decide.** Claude's token can call the database past the MCP tools, so the absence of a tool is not enough. Supabase Auth adds the claim `client_id` to every token of an application, also a renewed one, and never to a website session. The functions of `profile_writer` and `vacancy_keeper` refuse a token with this claim, and the write policies of both roles refuse it again. The policy for reading shows such a token confirmed facts only.
 
-`tests/rls.test.ts` checks reading and refused writes through the public API, as two different users. `tests/writer-role.test.ts` checks the limits of all three roles and of every `security definer` function, `tests/analysis-run.test.ts`, `tests/vacancy-search.test.ts` and `tests/profile.test.ts` cover the functions, also when called directly with invalid data or with the token of an application, and `tests/mcp.test.ts` calls the tools through a real MCP client. `tests/djinni.test.ts` covers the feed with a server on the same machine in place of Djinni; no test asks the real one.
+`tests/rls.test.ts` checks reading and refused writes through the public API, as two different users. `tests/writer-role.test.ts` checks the limits of all four roles and of every `security definer` function, `tests/analysis-run.test.ts`, `tests/vacancy-search.test.ts`, `tests/decisions.test.ts` and `tests/profile.test.ts` cover the functions, also when called directly with invalid data or with the token of an application, and `tests/mcp.test.ts` calls the tools through a real MCP client. `tests/djinni.test.ts` covers the feed with a server on the same machine in place of Djinni; no test asks the real one.
 
 ## Access
 

@@ -1,8 +1,9 @@
-import { ChevronDown, ExternalLink, Quote } from "lucide-react";
+import { ChevronDown, Quote } from "lucide-react";
 import { button } from "@/components/button";
 import { isLongText, parseSourceUrl } from "@/lib/vacancies/present";
 import type { FullVacancy } from "@/lib/vacancies/read";
 import { readableText } from "@/lib/vacancies/source-text";
+import { SourceLink } from "./source-link";
 
 /** The stored text as a quote. A stranger wrote it, so it is plain text without markup or links. */
 export function OriginalText({ vacancy }: { vacancy: FullVacancy }) {
@@ -31,12 +32,8 @@ export function OriginalText({ vacancy }: { vacancy: FullVacancy }) {
           </summary>
         </details>
       )}
-      {source && (
-        <a href={source.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-7 items-center gap-1.5 text-small">
-          Open the vacancy at {source.host}
-          <ExternalLink size={14} strokeWidth={1.6} className="shrink-0" />
-        </a>
-      )}
+      <SourceLink url={vacancy.url} />
+      {vacancy.source === "user" && <p className="text-small text-muted">You added this text.</p>}
       {vacancy.search_id && (
         <p className="text-small text-muted">
           {source?.host === "djinni.co" ? "JobPilot took this text from Djinni." : "Your Claude copied this text."} The original decides.

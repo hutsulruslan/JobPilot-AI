@@ -130,6 +130,8 @@ describe("writing past the functions", () => {
     ["vacancies", { status: "done" }],
     ["vacancies", { attempts: 0 }],
     ["vacancies", { refused_saves: 0 }],
+    ["vacancies", { decision: "applied", decided_at: "2026-01-01" }],
+    ["vacancies", { decision_reason: "Invented" }],
     ["runs", { trigger: "scheduled" }],
     ["runs", { status: "failed" }],
     ["runs", { analyzed_count: 9 }],

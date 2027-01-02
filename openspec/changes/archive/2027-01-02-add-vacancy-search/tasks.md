@@ -33,7 +33,7 @@
 
 ## 5. Integration
 
-- [ ] 5.1 Lint, types, unit and browser tests pass, and CI is green on the pull request
+- [x] 5.1 Lint, types, unit and browser tests pass, and CI is green on the pull request
 
 ## Workflow follow-up
 

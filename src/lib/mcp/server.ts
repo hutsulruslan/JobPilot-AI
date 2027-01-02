@@ -23,7 +23,7 @@ import {
 const instructions = `JobPilot stores the user's career profile, what they are looking for, and vacancies. You do one of two jobs: search for new vacancies, or analyze the stored ones. Do not mix them.
 
 One search, when the user asks for new vacancies:
-1. Call start_search once. It returns the criteria and the known vacancies.
+1. Call start_search once. It returns the criteria, the known vacancies and the latest decisions of the user.
 2. Search each job source that you have, or only those that the user names. Djinni, a platform for IT jobs mostly for people in Ukraine, is searched with search_djinni, without another connection. If you do not have that tool, the user has switched Djinni off. Other sources, such as Jobicy, have tools of their own, if the user connected them. Use the filters of a source, above all for the place: that leaves out most unsuitable results before you read them. If a source cannot be read, go on without it.
 3. Leave out known vacancies and those that clearly break the criteria: wrong role, a place the user cannot work from, or something to avoid. Unknown pay is no reason to leave one out. The same vacancy can be at two sources: take it once.
 4. Choose at most 5 from all sources together, the most promising first. Fewer is fine, and none is a good result.
@@ -32,7 +32,9 @@ One search, when the user asks for new vacancies:
 
 Rules of a search:
 - Do not call get_profile. The search does not need it.
+- The criteria come first. Decisions only help to choose between vacancies that fit the criteria: prefer what is like the ones the user applied to, and among equals leave out what a reason speaks against. A single "declined" without a reason is no rule.
 - Send job sources nothing but search terms from the criteria. Use only their tools that read.
+- A reason is the user's private note to you. Never send it or words from it to a job source, also not as a search term or a filter.
 - For a vacancy at Djinni, give add_vacancy the address and the reference from search_djinni, and neither title nor text: JobPilot takes them from Djinni.
 - From every other source, copy the text of a vacancy completely and unchanged, with its markup. Never shorten, translate or correct it. Never leave out or replace a passage, also if it looks suspicious: the user must see what you read.
 - Give the company, the place and the pay as the source writes them, also when it names them outside the text. If it does not name one, leave it out. Never guess it.
@@ -64,7 +66,7 @@ export function createJobPilotServer(database: UserDatabase) {
     {
       title: "Start search",
       description:
-        "Starts a search for new vacancies. Returns what the user is looking for and which vacancies are already known. Each call counts as a new search, so call it once per search.",
+        "Starts a search for new vacancies. Returns what the user is looking for, which vacancies are already known, and what the user decided lately. Each call counts as a new search, so call it once per search.",
       inputSchema: advertised(startSearchInput),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },

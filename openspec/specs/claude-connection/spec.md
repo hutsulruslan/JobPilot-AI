@@ -37,11 +37,15 @@ The system SHALL accept connection requests only from applications that the main
 - **THEN** the request is refused
 
 ### Requirement: The user can disconnect
-The system SHALL show users their connected applications and let them disconnect each one.
+The system SHALL show users their connected applications and let them disconnect each one. Disconnecting SHALL ask for confirmation first, and say what stops.
 
 #### Scenario: Disconnect
-- **WHEN** a user disconnects an application
+- **WHEN** a user disconnects an application and confirms it
 - **THEN** it can no longer renew its access, and access it already holds ends within one hour
+
+#### Scenario: Cancel
+- **WHEN** a user cancels the confirmation
+- **THEN** the application stays connected
 
 ### Requirement: A connection cannot take over the account
 Access given to an application SHALL NOT be enough to change the user's email or password.

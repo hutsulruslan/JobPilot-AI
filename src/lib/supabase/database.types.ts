@@ -89,14 +89,14 @@ isOneToOne: false
                   ]
                 },"vacancies": {
                   Row: {
-                    "address_key": string | null,"attempts": number,"claim_expires_at": string | null,"claimed_by_run_id": string | null,"company": string | null,"created_at": string,"description": string,"id": string,"location": string | null,"pay": string | null,"refused_saves": number,"search_id": string | null,"source": string,"status": string,"title": string,"url": string | null,"user_id": string
+                    "address_key": string | null,"attempts": number,"claim_expires_at": string | null,"claimed_by_run_id": string | null,"company": string | null,"created_at": string,"decided_at": string | null,"decision": string | null,"decision_reason": string | null,"description": string,"id": string,"location": string | null,"pay": string | null,"refused_saves": number,"search_id": string | null,"source": string,"status": string,"title": string,"url": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_key"?: never,"attempts"?: number,"claim_expires_at"?: string | null,"claimed_by_run_id"?: string | null,"company"?: string | null,"created_at"?: string,"description": string,"id"?: string,"location"?: string | null,"pay"?: string | null,"refused_saves"?: number,"search_id"?: string | null,"source"?: string,"status"?: string,"title": string,"url"?: string | null,"user_id": string
+                    "address_key"?: never,"attempts"?: number,"claim_expires_at"?: string | null,"claimed_by_run_id"?: string | null,"company"?: string | null,"created_at"?: string,"decided_at"?: string | null,"decision"?: string | null,"decision_reason"?: string | null,"description": string,"id"?: string,"location"?: string | null,"pay"?: string | null,"refused_saves"?: number,"search_id"?: string | null,"source"?: string,"status"?: string,"title": string,"url"?: string | null,"user_id": string
                   }
                   Update: {
-                    "address_key"?: never,"attempts"?: number,"claim_expires_at"?: string | null,"claimed_by_run_id"?: string | null,"company"?: string | null,"created_at"?: string,"description"?: string,"id"?: string,"location"?: string | null,"pay"?: string | null,"refused_saves"?: number,"search_id"?: string | null,"source"?: string,"status"?: string,"title"?: string,"url"?: string | null,"user_id"?: string
+                    "address_key"?: never,"attempts"?: number,"claim_expires_at"?: string | null,"claimed_by_run_id"?: string | null,"company"?: string | null,"created_at"?: string,"decided_at"?: string | null,"decision"?: string | null,"decision_reason"?: string | null,"description"?: string,"id"?: string,"location"?: string | null,"pay"?: string | null,"refused_saves"?: number,"search_id"?: string | null,"source"?: string,"status"?: string,"title"?: string,"url"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -119,7 +119,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "add_vacancy":
+            "add_own_vacancy":
+{ Args: { "p_company"?: string,"p_description": string,"p_location"?: string,"p_pay"?: string,"p_title": string,"p_url"?: string }; Returns: Json
+                           },
+"add_vacancy":
 { Args: { "p_company"?: string,"p_description": string,"p_location"?: string,"p_pay"?: string,"p_search_id": string,"p_title": string,"p_url": string }; Returns: Json
                            },
 "claim_vacancies":
@@ -128,11 +131,20 @@ isOneToOne: false
 "count_djinni_call":
 { Args: { "p_search_id": string }; Returns: Json
                            },
+"decide_vacancy":
+{ Args: { "p_decision"?: string,"p_id": string,"p_reason"?: string }; Returns: Json
+                           },
 "delete_profile_item":
 { Args: { "p_id": string }; Returns: Json
                            },
+"find_known_vacancy":
+{ Args: { "p_company": string,"p_title": string,"p_url": string }; Returns: string
+                           },
 "refuse_analysis":
 { Args: { "p_run_id": string,"p_vacancy_id": string }; Returns: number
+                           },
+"request_analysis":
+{ Args: { "p_id": string }; Returns: Json
                            },
 "save_analysis":
 { Args: { "p_gaps": Json,"p_matches": Json,"p_recommendation": string,"p_run_id": string,"p_uncertainties": Json,"p_vacancy_id": string }; Returns: Json

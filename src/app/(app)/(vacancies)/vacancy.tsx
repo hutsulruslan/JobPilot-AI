@@ -1,14 +1,18 @@
-import { CircleQuestionMark, Clock, CircleDashed, CircleX, Quote, TriangleAlert, type LucideIcon } from "lucide-react";
+import { CircleQuestionMark, Clock, CircleDashed, CircleX, Quote, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/badge";
 import { button } from "@/components/button";
-import { LocalTime } from "@/components/local-time";
+import { LocalDay, LocalTime } from "@/components/local-time";
+import { Note } from "@/components/note";
 import { pagePadding } from "@/components/page";
 import { describeFact } from "@/lib/profile/present";
-import { changedSince, companyName, countResults, vacancyState } from "@/lib/vacancies/present";
+import { changedSince, companyName, countResults, isFinished, queueState, vacancyState } from "@/lib/vacancies/present";
 import { readConfirmedFacts, type FullVacancy } from "@/lib/vacancies/read";
 import { countInvisible } from "@/lib/vacancies/source-text";
+import { AskAgain } from "./ask-again";
+import { Decision } from "./decision";
 import { Evidence, type CitedFact } from "./evidence";
 import { OriginalText } from "./original-text";
+import { SourceLink } from "./source-link";
 
 type Headings = { Title: "h1" | "h2"; Heading: "h2" | "h3" };
 type Analysis = NonNullable<FullVacancy["analyses"]>;
@@ -31,10 +35,16 @@ export function Vacancy({ vacancy, Title, Heading }: { vacancy: FullVacancy } & 
         </div>
         <p className="text-muted">
           <bdi className="outside-text">{companyName(company)}</bdi>
-          {analysis && (
+          {analysis ? (
             <>
               . Analyzed by your Claude, <LocalTime value={analysis.created_at} />, {analysis.runs.trigger} run
             </>
+          ) : (
+            vacancy.source === "user" && (
+              <>
+                . Added by you <LocalDay value={vacancy.created_at} />
+              </>
+            )
           )}
         </p>
         {(location || pay) && (
@@ -49,15 +59,27 @@ export function Vacancy({ vacancy, Title, Heading }: { vacancy: FullVacancy } & 
         <Note
           Icon={TriangleAlert}
           title={`This vacancy contains ${invisible} invisible ${invisible === 1 ? "character" : "characters"}.`}
-          text="Claude may have read something that you cannot see. Such characters can hide text or change its direction."
-        />
+        >
+          Claude may have read something that you cannot see. Such characters can hide text or change its direction.
+        </Note>
       )}
+      <Decision
+        key={vacancy.id}
+        id={vacancy.id}
+        decision={vacancy.decision}
+        reason={vacancy.decision_reason}
+        decidedAt={vacancy.decided_at}
+        Heading={Heading}
+      >
+        <SourceLink url={vacancy.url} />
+      </Decision>
       {analysis ? (
         <AnalysisDetails vacancy={vacancy} analysis={analysis} Heading={Heading} />
       ) : (
         <>
           <OriginalText vacancy={vacancy} />
           <MissingAnalysis vacancy={vacancy} />
+          {canAskAgain(vacancy) && <AskAgain id={vacancy.id} />}
         </>
       )}
     </article>
@@ -78,27 +100,29 @@ function Detail({ name, text }: { name: string; text: string | null }) {
   );
 }
 
-function Note({ Icon, title, text }: { Icon: LucideIcon; title: string; text: string }) {
-  return (
-    <div className="flex items-start gap-3 rounded-card bg-surface px-4 py-3.5">
-      <Icon size={18} strokeWidth={1.6} className="mt-0.5 shrink-0" />
-      <p>
-        <span className="block font-medium">{title}</span> <span className="text-muted">{text}</span>
-      </p>
-    </div>
-  );
-}
+/** Only what has come to an end, and only while the user has not finished with the vacancy. */
+const canAskAgain = (vacancy: FullVacancy) =>
+  ["done", "failed"].includes(queueState(vacancy)) && !isFinished(vacancy.decision);
 
 /** Why there is no analysis, and what happens next. */
 function MissingAnalysis({ vacancy }: { vacancy: FullVacancy }) {
   const { Icon, why, next } = explainMissingAnalysis(vacancy);
-  return <Note Icon={Icon} title={why} text={next} />;
+  return (
+    <Note Icon={Icon} title={why}>
+      {next}
+    </Note>
+  );
 }
 
+const untilTakenBack = "Claude does not spend time on vacancies that you have decided. Take the decision back, and it waits again.";
+
 function explainMissingAnalysis(vacancy: FullVacancy) {
+  const isOver = isFinished(vacancy.decision);
   switch (vacancyState(vacancy)) {
     case "queued":
-      return { Icon: Clock, why: "This vacancy waits for a run.", next: "The next run takes the oldest waiting vacancies first." };
+      return isOver
+        ? { Icon: Clock, why: "Not analyzed", next: untilTakenBack }
+        : { Icon: Clock, why: "This vacancy waits for a run.", next: "The next run takes the oldest waiting vacancies first." };
     case "analyzing":
       return {
         Icon: CircleDashed,
@@ -109,16 +133,59 @@ function explainMissingAnalysis(vacancy: FullVacancy) {
       return {
         Icon: TriangleAlert,
         why: "The run stopped before it saved this vacancy.",
-        next: vacancy.attempts >= 3 ? "This was the third try, so the next run marks it as failed." : "The next run takes it again.",
+        next:
+          vacancy.attempts >= 3
+            ? "This was the third try, so the next run marks it as failed."
+            : isOver
+              ? untilTakenBack
+              : "The next run takes it again.",
       };
     default:
-      return vacancy.refused_saves >= 3
-        ? {
-            Icon: CircleX,
-            why: "JobPilot refused the analysis three times, because it was incomplete or cited facts that you have not confirmed.",
-            next: "No run takes this vacancy again.",
-          }
-        : { Icon: CircleX, why: "Three runs stopped before they saved this vacancy.", next: "No run takes it again." };
+      return {
+        Icon: CircleX,
+        why:
+          vacancy.refused_saves >= 3
+            ? "JobPilot refused the analysis three times, because it was incomplete or cited facts that you have not confirmed."
+            : "Three runs stopped before they saved this vacancy.",
+        next: isOver ? "No run takes this vacancy again." : "You can still decide, or ask for another try.",
+      };
+  }
+}
+
+/** What happens to the new analysis that the user asked for. The old one stays below. */
+function NewAnalysis({ vacancy }: { vacancy: FullVacancy }) {
+  const isOver = isFinished(vacancy.decision);
+  switch (queueState(vacancy)) {
+    case "queued":
+      return isOver ? (
+        <Note Icon={Clock} title="No new analysis for now">
+          {untilTakenBack}
+        </Note>
+      ) : (
+        <Note Icon={Clock} title="A new analysis is planned">
+          Claude does it in the next run. Until then you see the previous one.
+        </Note>
+      );
+    case "analyzing":
+      return (
+        <Note Icon={CircleDashed} title="Claude is analyzing it again">
+          The new analysis replaces this one when Claude saves it.
+        </Note>
+      );
+    case "stalled":
+      return (
+        <Note Icon={TriangleAlert} title="The run stopped before it saved the new analysis">
+          You see the previous one.
+        </Note>
+      );
+    case "failed":
+      return (
+        <Note Icon={TriangleAlert} title="The new analysis failed">
+          You see the previous one.{!isOver && " You can ask again."}
+        </Note>
+      );
+    default:
+      return null;
   }
 }
 
@@ -145,10 +212,14 @@ async function AnalysisDetails({ vacancy, analysis, Heading }: { vacancy: FullVa
 
   return (
     <>
-      <a href="#original" className={`${button.secondary} self-start`}>
-        <Quote size={18} strokeWidth={1.6} />
-        Compare with the original
-      </a>
+      <NewAnalysis vacancy={vacancy} />
+      <div className="flex flex-wrap items-start gap-2">
+        <a href="#original" className={button.secondary}>
+          <Quote size={18} strokeWidth={1.6} />
+          Compare with the original
+        </a>
+        {canAskAgain(vacancy) && <AskAgain id={vacancy.id} />}
+      </div>
       <Evidence
         matches={matches}
         gaps={gaps}
