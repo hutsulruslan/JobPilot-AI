@@ -43,6 +43,17 @@ The user SHALL be able to save criteria with 1 to 5 roles and, optionally, work 
 - **WHEN** the search id is unknown, belongs to another user, or is older than two hours
 - **THEN** nothing is stored, and the assistant is told to start a new search
 
+### Requirement: Place and pay are kept
+`add_vacancy` SHALL accept the place and the pay as optional texts of at most 200 characters each. The guidance SHALL tell the assistant to copy them from the source and to leave them out when the source does not name them.
+
+#### Scenario: Source names both
+- **WHEN** an assistant adds a vacancy with a place and a pay
+- **THEN** both are stored with the vacancy
+
+#### Scenario: Source names none
+- **WHEN** an assistant adds a vacancy without them
+- **THEN** the vacancy is stored, and nothing is assumed about its place or pay
+
 ### Requirement: A vacancy is stored once
 The system SHALL treat a vacancy as known when the user already has one with the same address, without regard to tracking parameters, or with the same title and company added in the last 60 days.
 

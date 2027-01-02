@@ -1,10 +1,13 @@
 import { ChevronDown, ExternalLink, Quote } from "lucide-react";
 import { button } from "@/components/button";
 import { isLongText, parseSourceUrl } from "@/lib/vacancies/present";
+import type { FullVacancy } from "@/lib/vacancies/read";
+import { readableText } from "@/lib/vacancies/source-text";
 
 /** The stored text as a quote. A stranger wrote it, so it is plain text without markup or links. */
-export function OriginalText({ text, url }: { text: string; url: string | null }) {
-  const source = parseSourceUrl(url);
+export function OriginalText({ vacancy }: { vacancy: FullVacancy }) {
+  const text = readableText(vacancy.description);
+  const source = parseSourceUrl(vacancy.url);
 
   return (
     <div className="group flex flex-col items-start gap-2 rounded-card border border-line bg-quote px-4.5 py-4">
@@ -33,6 +36,9 @@ export function OriginalText({ text, url }: { text: string; url: string | null }
           Open the vacancy at {source.host}
           <ExternalLink size={14} strokeWidth={1.6} className="shrink-0" />
         </a>
+      )}
+      {vacancy.search_id && (
+        <p className="text-small text-muted">Your Claude copied this text. The original decides.</p>
       )}
     </div>
   );

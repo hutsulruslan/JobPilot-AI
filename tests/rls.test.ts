@@ -13,7 +13,9 @@ import {
 } from "./support/local";
 
 // Uses the fictional users from supabase/users.sql and the same public key as the app.
-const tables = ["profile_items", "vacancies", "analyses", "runs"] as const;
+const tables = ["profile_items", "vacancies", "analyses", "runs", "search_criteria", "searches"] as const;
+// The seed data of older tables. A database that was migrated has no seed rows in newer ones, as after a deploy.
+const seededTables = ["profile_items", "vacancies", "analyses", "runs"] as const;
 const permissionDenied = "42501";
 
 const users = {
@@ -39,15 +41,15 @@ describe.each([
     ({ client } = await signIn(me.email));
   });
 
-  it.each(tables)("sees all of their own rows and nothing else in %s", async (table) => {
+  it.each(seededTables)("sees all of their own rows and nothing else in %s", async (table) => {
     const { data, error } = await client.from(table).select("user_id");
     expect(error).toBeNull();
     expect(data).toHaveLength(me.rows[table]);
     expect(new Set(data?.map((row) => row.user_id))).toEqual(new Set([me.id]));
   });
 
-  it.each(tables)("gets nothing when asking for the other user's rows in %s", async (table) => {
-    const { data, error } = await client.from(table).select("id").eq("user_id", other.id);
+  it.each(seededTables)("gets nothing when asking for the other user's rows in %s", async (table) => {
+    const { data, error } = await client.from(table).select("user_id").eq("user_id", other.id);
     expect(error).toBeNull();
     expect(data).toEqual([]);
   });
@@ -63,7 +65,7 @@ describe("writing past the functions", () => {
   const stored = async () => {
     const owners = [user.id, other.id];
     return Promise.all(
-      tables.map((table) => admin`select * from ${admin(`public.${table}`)} where user_id = any (${owners}) order by id`),
+      tables.map((table) => admin`select * from ${admin(`public.${table}`)} as t where user_id = any (${owners}) order by t::text`),
     );
   };
 
@@ -72,6 +74,8 @@ describe("writing past the functions", () => {
     for (const owner of [user, other]) {
       const item = await addProfileItem(admin, owner, "SQL");
       const [first, second] = await addVacancies(admin, owner, 2);
+      await owner.client.rpc("save_search_criteria", { p_roles: ["QA"] });
+      await owner.client.rpc("start_search", { p_trigger: "manual" });
       const run = await owner.client.rpc("claim_vacancies", { p_limit: 1, p_trigger: "manual" });
       const { run_id } = run.data as { run_id: string };
       const saved = await owner.client.rpc("save_analysis", {
@@ -89,6 +93,8 @@ describe("writing past the functions", () => {
           vacancies: { user_id: user.id, title: "New", description: "" },
           runs: { user_id: user.id, trigger: "manual" },
           analyses: { user_id: user.id, vacancy_id: second, run_id, recommendation: "apply" },
+          search_criteria: { user_id: user.id, roles: ["Invented"] },
+          searches: { user_id: user.id, trigger: "manual" },
         };
       }
     }
@@ -98,6 +104,15 @@ describe("writing past the functions", () => {
     await deleteUser(admin, user);
     await deleteUser(admin, other);
     await admin.end();
+  });
+
+  it.each(tables)("shows both users only their own rows in %s", async (table) => {
+    for (const owner of [user, other]) {
+      const { data, error } = await owner.client.from(table).select("user_id");
+      expect(error).toBeNull();
+      expect(data).not.toEqual([]);
+      expect(new Set(data?.map((row) => row.user_id))).toEqual(new Set([owner.id]));
+    }
   });
 
   it.each(tables)("cannot insert into %s", async (table) => {
@@ -120,6 +135,11 @@ describe("writing past the functions", () => {
     ["runs", { analyzed_count: 9 }],
     ["analyses", { recommendation: "skip" }],
     ["analyses", { matches: [] }],
+    ["vacancies", { url: "https://jobs.example.test/" }],
+    ["search_criteria", { roles: ["Changed"] }],
+    ["search_criteria", { avoid: "Changed" }],
+    ["searches", { added_count: 0 }],
+    ["searches", { started_at: "2026-01-01" }],
   ] as const)("cannot update %s: %o", async (table, change) => {
     const before = await stored();
     for (const owner of [user, other]) {
@@ -141,7 +161,7 @@ describe("writing past the functions", () => {
 
 describe("signed out", () => {
   it.each(tables)("cannot read %s", async (table) => {
-    const { data, error } = await connect().from(table).select("id");
+    const { data, error } = await connect().from(table).select("user_id");
     expect(error?.code).toBe(permissionDenied);
     expect(data).toBeNull();
   });

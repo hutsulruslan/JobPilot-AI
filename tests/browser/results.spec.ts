@@ -353,7 +353,8 @@ test.describe("one vacancy", () => {
     await page.goto(`/vacancies/${id}`, { waitUntil: "networkidle" });
 
     const quote = open(page).getByRole("blockquote");
-    expect(await quote.evaluate((element: HTMLElement) => element.innerText)).toBe(description);
+    // Only the tags without attributes are gone. What could carry words for Claude stays visible.
+    expect(await quote.evaluate((element: HTMLElement) => element.innerText)).toBe(description.replace("<b>bold</b>", "bold"));
     for (const start of ["Title", "Company", "Requirement", "Explanation", "Gap", "Question"]) {
       await expect(open(page).getByText(`${start} ${attack}`, { exact: true }).first()).toBeVisible();
     }

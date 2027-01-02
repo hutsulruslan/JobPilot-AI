@@ -88,8 +88,10 @@ test("a client finds the sign-in, is approved and completes a run", async ({ pag
   await expect(page.getByText("Test application", { exact: true })).toBeVisible();
   await expect(page.getByText("127.0.0.1:9999", { exact: true })).toBeVisible();
   await expect(page.getByText(user.email, { exact: true })).toBeVisible();
-  await expect(page.getByText("read your whole profile, all vacancies, analyses and runs")).toBeVisible();
+  await expect(page.getByText("read your whole profile, your search criteria, all vacancies, analyses, searches and runs")).toBeVisible();
+  await expect(page.getByText("start searches and add vacancies")).toBeVisible();
   await expect(page.getByText("start analysis runs and save their results")).toBeVisible();
+  await expect(page.getByText("change your profile or search criteria, or delete anything")).toBeVisible();
   await expect(page.getByText("You can disconnect it later")).toBeVisible();
   await page.getByRole("button", { name: "Approve" }).click();
   await transport.finishAuth(await returned(page));
@@ -186,6 +188,7 @@ test("an approved application needs a click to connect again, and can be disconn
   await page.goto("/connections");
   await expect(page.getByText("Test application, connected on")).toBeVisible();
   await page.getByRole("button", { name: "Disconnect Test application" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Disconnect" }).click();
   await expect(page.getByText("No application is connected.")).toBeVisible();
   expect(await admin`select id from auth.sessions where oauth_client_id = ${clientId}`).toEqual([]);
   expect((await refresh(clientId, tokens.refresh_token)).status).toBe(400);

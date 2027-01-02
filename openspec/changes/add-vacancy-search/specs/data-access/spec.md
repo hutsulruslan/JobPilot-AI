@@ -1,5 +1,22 @@
 # Spec Delta
 
+## MODIFIED Requirements
+
+### Requirement: Privileged code stays inside the user's data
+Code that writes on behalf of a user SHALL be limited by Row Level Security to that user's rows. Code that stores runs and analyses SHALL have no permission to change profile items or delete anything. Code that changes profile items SHALL have no permission to write anything else except the user's search criteria, and no permission to delete anything else.
+
+#### Scenario: Missing filter
+- **WHEN** the writing role updates vacancies without filtering by owner
+- **THEN** only rows of the current user can change
+
+#### Scenario: Missing filter on facts
+- **WHEN** the role that changes profile items updates or deletes them without filtering by owner
+- **THEN** only rows of the current user are affected
+
+#### Scenario: Signed-out visitor
+- **WHEN** a visitor without a user token calls a writing function
+- **THEN** the database refuses the call
+
 ## ADDED Requirements
 
 ### Requirement: Search data follows the same rules

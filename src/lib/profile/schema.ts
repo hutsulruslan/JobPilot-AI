@@ -10,7 +10,7 @@ export const limits = { title: 200, details: 2000 };
 
 // save_profile_item in the database repeats these rules for calls that skip the site. Change them
 // there too, in a new migration.
-const text = (name: string, maxLength: number) =>
+export const text = (name: string, maxLength: number) =>
   z
     .string()
     // Browsers send a line break as two characters. Stored like that, an unchanged text would look edited.

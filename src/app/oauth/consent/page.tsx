@@ -67,14 +67,15 @@ export default async function ConsentPage({ searchParams }: PageProps<"/oauth/co
         <h2 className="text-heading font-medium">It will be able to</h2>
         <ul className="list-disc pl-6">
           <li>see your email address</li>
-          <li>read your whole profile, all vacancies, analyses and runs</li>
+          <li>read your whole profile, your search criteria, all vacancies, analyses, searches and runs</li>
+          <li>start searches and add vacancies</li>
           <li>start analysis runs and save their results</li>
         </ul>
       </section>
       <section>
         <h2 className="text-heading font-medium">It will not be able to</h2>
         <ul className="list-disc pl-6">
-          <li>change your profile or delete anything</li>
+          <li>change your profile or search criteria, or delete anything</li>
           <li>change your email or password</li>
         </ul>
       </section>

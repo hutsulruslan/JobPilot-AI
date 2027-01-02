@@ -34,26 +34,20 @@ export default async function ConnectionsPage() {
             </div>
           )}
           {isConnected && (
-            <>
-              <ul>
-                {grants?.map(({ client, granted_at }) => (
-                  <li
-                    key={client.id}
-                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-line py-3 not-first:border-t"
-                  >
-                    <p className="min-w-0 text-muted">
-                      <bdi className="font-medium text-ink">{displayName(client.name)}</bdi>, connected on{" "}
-                      <LocalTime value={granted_at} />
-                    </p>
-                    <DisconnectButton clientId={client.id} name={displayName(client.name)} />
-                  </li>
-                ))}
-              </ul>
-              <p className="text-small text-muted">
-                After you disconnect, its runs stop, and access that is already open ends within one hour. Your facts,
-                vacancies and analyses stay.
-              </p>
-            </>
+            <ul>
+              {grants?.map(({ client, granted_at }) => (
+                <li
+                  key={client.id}
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-line py-3 not-first:border-t"
+                >
+                  <p className="min-w-0 text-muted">
+                    <bdi className="font-medium text-ink">{displayName(client.name)}</bdi>, connected on{" "}
+                    <LocalTime value={granted_at} />
+                  </p>
+                  <DisconnectButton clientId={client.id} name={displayName(client.name)} />
+                </li>
+              ))}
+            </ul>
           )}
         </section>
         <section aria-labelledby="latest-request" className="card">

@@ -71,6 +71,8 @@ export async function deleteUser(admin: Admin, user: TestUser | undefined) {
 export async function clearData(admin: Admin, user: TestUser) {
   await admin`delete from public.vacancies where user_id = ${user.id}`;
   await admin`delete from public.runs where user_id = ${user.id}`;
+  await admin`delete from public.searches where user_id = ${user.id}`;
+  await admin`delete from public.search_criteria where user_id = ${user.id}`;
   await admin`delete from public.profile_items where user_id = ${user.id}`;
 }
 
@@ -114,8 +116,12 @@ export type Match = { requirement: string; explanation: string; profile_item_ids
 type VacancyFields = {
   title: string;
   company?: string;
+  location?: string;
+  pay?: string;
   description?: string;
   url?: string;
+  /** The search that added it. */
+  searchId?: string;
   status?: "queued" | "analyzing" | "failed";
   /** The run that holds the vacancy, and until when. Together with the status "analyzing". */
   claim?: { runId: string; expiresAt: Date };
@@ -126,12 +132,12 @@ type VacancyFields = {
 
 /** Adds one vacancy in any state that the functions in the database can leave it in. */
 export async function addVacancy(admin: Admin, user: TestUser, fields: VacancyFields) {
-  const { title, company = "", description = "Fictional.", url = null, claim, analysis } = fields;
+  const { title, company = "", location = null, pay = null, description = "Fictional.", url = null, searchId = null, claim, analysis } = fields;
   const rows = await admin<{ id: string }[]>`
     insert into public.vacancies (
-      user_id, title, company, description, url, status, claimed_by_run_id, claim_expires_at, attempts, refused_saves
+      user_id, title, company, location, pay, description, url, search_id, status, claimed_by_run_id, claim_expires_at, attempts, refused_saves
     ) values (
-      ${user.id}, ${title}, ${company}, ${description}, ${url}, ${analysis ? "done" : (fields.status ?? "queued")},
+      ${user.id}, ${title}, ${company}, ${location}, ${pay}, ${description}, ${url}, ${searchId}, ${analysis ? "done" : (fields.status ?? "queued")},
       ${claim?.runId ?? null}, ${claim?.expiresAt ?? null}, ${fields.attempts ?? 0}, ${fields.refusedSaves ?? 0}
     ) returning id`;
   const { id } = single(rows);
@@ -143,6 +149,15 @@ export async function addVacancy(admin: Admin, user: TestUser, fields: VacancyFi
         ${recommendation}, ${admin.json(matches)}, ${admin.json(gaps)}, ${admin.json(uncertainties)})`;
   }
   return id;
+}
+
+type SearchFields = { trigger?: "manual" | "scheduled"; added?: number; startedAt?: Date };
+
+export async function addSearch(admin: Admin, user: TestUser, { trigger = "manual", added = 0, startedAt = new Date() }: SearchFields = {}) {
+  const rows = await admin<{ id: string }[]>`
+    insert into public.searches (user_id, trigger, added_count, started_at)
+    values (${user.id}, ${trigger}, ${added}, ${startedAt}) returning id`;
+  return single(rows).id;
 }
 
 type RunFields = {
@@ -168,9 +183,9 @@ export async function addRun(admin: Admin, user: TestUser, fields: RunFields = {
 export const breakReading = (admin: Admin, user: TestUser, table: "vacancies" | "profile_items" = "vacancies") =>
   breakAccess(admin, user, table, "for select to authenticated using");
 
-/** The same for every change of this user's facts. Reading them still works. */
-export const breakSaving = (admin: Admin, user: TestUser) =>
-  breakAccess(admin, user, "profile_items", "for all to profile_writer using");
+/** The same for every change of this user's facts or criteria. Reading them still works. */
+export const breakSaving = (admin: Admin, user: TestUser, table: "profile_items" | "search_criteria" = "profile_items") =>
+  breakAccess(admin, user, table, "for all to profile_writer using");
 
 /** For this user only: the length of the id is 36, so the policy divides by zero. */
 async function breakAccess(admin: Admin, user: TestUser, table: string, scope: string) {
