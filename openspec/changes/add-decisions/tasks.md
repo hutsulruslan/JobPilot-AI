@@ -2,7 +2,7 @@
 
 ## 1. Mockups (main session, before the code)
 
-- [ ] 1.1 Add to the screens: the decision on the page of a vacancy in all states, the new groups of the list, the form for adding a vacancy, and the request for a new analysis, each on a wide and a narrow screen; the maintainer approves them
+- [x] 1.1 Add to the screens: the decision on the page of a vacancy in all states, the new groups of the list, the form for adding a vacancy, and the request for a new analysis, each on a wide and a narrow screen; the maintainer approves them
 
 ## 2. Database
 

@@ -97,4 +97,4 @@ One migration. Existing vacancies have no decision and stay in the list. To undo
 
 ## Open Questions
 
-- Are the names "I applied", "Later" and "Not for me" right? They stand in the mockups, which are approved before the code starts.
+None. The names "I applied", "Later" and "Not for me" were approved with the mockups on 2027-01-02.
