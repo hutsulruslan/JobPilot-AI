@@ -43,7 +43,7 @@ const storedCriteria = async (owner = user) => single(await admin`select * from 
 async function startSearch(owner = user) {
   const { data, error } = await owner.client.rpc("start_search", { p_trigger: "manual" });
   if (error) throw error;
-  return data as { search_id: string; criteria: object; known_vacancies: { title: string; company: string; url: string | null }[] };
+  return data as { search_id: string; criteria: object; known_vacancies: { title: string; company: string | null; url: string | null }[] };
 }
 
 let counter = 0;
@@ -310,6 +310,21 @@ describe("adding a vacancy", () => {
     expect(await add(vacancy(search_id, again))).toMatchObject({ result: "added" });
   });
 
+  it("compares a vacancy without a company by its address only", async () => {
+    const { search_id } = await startSearch();
+    const unnamed = (change: object = {}) => vacancy(search_id, { p_title: "Frontend Developer", p_company: undefined, ...change });
+    const first = unnamed();
+    expect(await add(first)).toMatchObject({ result: "added" });
+    expect(await add(unnamed())).toMatchObject({ result: "added" });
+    expect(await add(unnamed({ p_company: null }))).toMatchObject({ result: "added" });
+    expect(await add(unnamed({ p_company: "Example Corp" }))).toMatchObject({ result: "added" });
+    expect(await add({ ...first, p_url: `${first.p_url}/?utm_source=feed` })).toEqual({ result: "already_known" });
+    expect((await stored()).map((entry) => entry.company)).toEqual([null, null, null, "Example Corp"]);
+    expect((await startSearch()).known_vacancies.map((entry) => entry.company).filter((name) => name === null)).toHaveLength(3);
+    const { data } = await user.client.rpc("claim_vacancies", { p_limit: 1, p_trigger: "manual" });
+    expect(data).toMatchObject({ vacancies: [{ company: null }] });
+  });
+
   it("does not know what only another user has", async () => {
     const input = vacancy((await startSearch()).search_id);
     await add(input);
@@ -342,6 +357,49 @@ describe("adding a vacancy", () => {
     await moveSearch(own, 2 * hour - minute);
     expect(await add(vacancy(own))).toMatchObject({ result: "added" });
     expect(single(await searches(other)).added_count).toBe(0);
+  });
+});
+
+describe("counting the calls to Djinni", () => {
+  const count = async (id: string | null, owner = user) => {
+    const { data, error } = await owner.client.rpc("count_djinni_call", { p_search_id: id as string });
+    if (error) throw error;
+    return data;
+  };
+  const counted = async (owner = user) => (await searches(owner)).map((search) => search.djinni_calls);
+
+  it("allows five in a search, and five more in the next one", async () => {
+    const { search_id } = await startSearch();
+    for (let left = 4; left >= 0; left--) expect(await count(search_id)).toEqual({ result: "counted", calls_left: left });
+    for (let repeat = 1; repeat <= 2; repeat++) expect(await count(search_id)).toEqual({ result: "call_limit_reached", max_calls: 5 });
+    expect(await counted()).toEqual([5]);
+    expect(await count((await startSearch()).search_id)).toEqual({ result: "counted", calls_left: 4 });
+  });
+
+  it("does not exceed the limit when calls arrive at the same moment", async () => {
+    const { search_id } = await startSearch();
+    const results = (await Promise.all(Array.from({ length: 8 }, () => count(search_id)))) as { result: string }[];
+    expect(results.filter((entry) => entry.result === "counted")).toHaveLength(5);
+    expect(await counted()).toEqual([5]);
+  });
+
+  it("refuses an unknown, foreign or old search in the same way, and changes nothing", async () => {
+    const refused = { result: "search_not_found" };
+    const { search_id: foreign } = await startSearch(other);
+    const { search_id: own } = await startSearch();
+    await moveSearch(own, 2 * hour + minute);
+    for (const id of [randomUUID(), foreign, own, null]) expect(await count(id)).toEqual(refused);
+    expect([await counted(), await counted(other)]).toEqual([[0], [0]]);
+    await moveSearch(own, 2 * hour - minute);
+    expect(await count(own)).toMatchObject({ result: "counted" });
+  });
+
+  it("cannot be reset by the user, and is refused without one", async () => {
+    const { search_id } = await startSearch();
+    await count(search_id);
+    expect((await user.client.from("searches").update({ djinni_calls: 0 }).eq("id", search_id)).error?.code).toBe("42501");
+    expect((await connect().rpc("count_djinni_call", { p_search_id: search_id })).error?.code).toBe("42501");
+    expect(await counted()).toEqual([1]);
   });
 });
 
@@ -382,7 +440,7 @@ describe("the tool and the database", () => {
     url: "https://jobs.example.test/1",
   };
   const fields = (change: object) => addVacancyInput.safeParse({ ...input, ...change }).error?.issues.map((issue) => issue.path[0]);
-  const limits = { title: 200, company: 200, description: 30_000 };
+  const limits = { title: 200, description: 30_000 };
 
   it.each(Object.entries(limits))("accept the same longest %s", async (field, length) => {
     const { search_id } = await startSearch();
@@ -404,13 +462,13 @@ describe("the tool and the database", () => {
     expect(await stored()).toHaveLength(0);
   });
 
-  it.each(["location", "pay"])("agree on the %s, which a source may leave out", async (field) => {
+  it.each(["company", "location", "pay"] as const)("agree on the %s, which a source may leave out", async (field) => {
     const { search_id } = await startSearch();
-    const parsed = (value: unknown) => addVacancyInput.parse({ ...input, [field]: value })[field as "location" | "pay"];
+    const parsed = (value: unknown) => addVacancyInput.parse({ ...input, [field]: value })[field];
     const longest = "😀".repeat(200);
     expect(parsed(` ${longest}\n`)).toBe(longest);
     expect(await add(vacancy(search_id, { [`p_${field}`]: longest }))).toMatchObject({ result: "added" });
-    expect(single(await stored())).toMatchObject({ location: null, pay: null, [field]: longest });
+    expect(single(await stored())).toMatchObject({ company: "Example Corp", location: null, pay: null, [field]: longest });
 
     // An empty text from the assistant means the same as none. The database knows only the second.
     for (const value of [undefined, null, "", " \n"]) expect(parsed(value)).toBeUndefined();

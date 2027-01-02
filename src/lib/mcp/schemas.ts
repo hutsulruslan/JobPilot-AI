@@ -61,7 +61,7 @@ export const startSearchInput = z.strictObject({ trigger });
 export const addVacancyInput = z.strictObject({
   search_id: z.uuid().describe("The search_id returned by start_search."),
   title: text(200),
-  company: text(200),
+  company: namedBySource.describe("The company, only if the source names it. Otherwise leave it out. Never guess it."),
   description: text(30_000).describe("The full text of the vacancy, copied completely and unchanged. Not a summary, and no passage left out or replaced."),
   location: namedBySource.describe(
     "Where the work is or may be done from, as the source writes it, such as 'Remote, EMEA'. Leave it out if the source does not name it.",

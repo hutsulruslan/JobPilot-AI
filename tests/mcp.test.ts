@@ -100,7 +100,7 @@ it("offers five described tools and explains the workflow", async () => {
   const save = tools.find((tool) => tool.name === "save_analysis");
   expect(save?.inputSchema.required).toEqual(expect.arrayContaining(["run_id", "vacancy_id", "matches"]));
   const add = tools.find((tool) => tool.name === "add_vacancy");
-  expect(add?.inputSchema.required?.toSorted()).toEqual(["company", "description", "search_id", "title", "url"]);
+  expect(add?.inputSchema.required?.toSorted()).toEqual(["description", "search_id", "title", "url"]);
   const instructions = client.getInstructions();
   expect(instructions).toMatch(/start_search[\s\S]*add_vacancy[\s\S]*Do not call get_profile/);
   expect(instructions).toContain("Send job sources nothing but search terms from the criteria. Use only their tools that read.");
@@ -156,7 +156,7 @@ describe("a search", () => {
     expect(started).toEqual({
       search_id: expect.any(String),
       criteria: { roles: ["Frontend Developer"], work_formats: [], location: "", pay: "", avoid: "Gambling" },
-      known_vacancies: { untrusted_content: [{ title: "Vacancy 1", company: "", url: null }] },
+      known_vacancies: { untrusted_content: [{ title: "Vacancy 1", company: null, url: null }] },
       next_step: expect.stringContaining("Do not call get_profile"),
     });
   });
@@ -236,7 +236,7 @@ describe("a search", () => {
     ["url", { url: "https://john:secret@jobs.example.test/1" }, /user name or password/],
     ["url", { url: "https://127.0.0.1/1" }, /public website/],
     ["url", { url: undefined }, /./],
-    ["company", { company: " " }, /./],
+    ["company", { company: "a".repeat(201) }, /200/],
     ["description", { description: "a".repeat(30_001) }, /./],
     ["description", { description: "a\0b" }, /NUL/],
     ["location", { location: "a".repeat(201) }, /200/],

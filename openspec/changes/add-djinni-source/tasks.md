@@ -2,8 +2,8 @@
 
 ## 1. Database
 
-- [ ] 1.1 Add a migration: optional company, the counter of source calls with its function, the new `add_vacancy`; `supabase db reset` succeeds, also on existing data, the advisors report no issues, the types are regenerated
-- [ ] 1.2 Test the functions directly: no company, same title without a company, the limit and one call over it, foreign and old searches; `tests/writer-role.test.ts` has the exact rights
+- [x] 1.1 Add a migration: optional company, the counter of source calls with its function, the new `add_vacancy`; `supabase db reset` succeeds, also on existing data, the advisors report no issues, the types are regenerated
+- [x] 1.2 Test the functions directly: no company, same title without a company, the limit and one call over it, foreign and old searches; `tests/writer-role.test.ts` has the exact rights
 
 ## 2. Reading the feed
 
