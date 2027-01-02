@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2027-01-01. Implemented so far: sign-in, the data model and its isolation, the MCP server, the connection of Claude through OAuth, the pages that show the results, and the pages where users manage their facts. Staging is running, and a scheduled run has completed on it.
+Last updated: 2027-01-02. Implemented so far: sign-in, the data model and its isolation, the MCP server, the connection of Claude through OAuth, the pages that show the results, the pages where users manage their facts, and the search for vacancies with its criteria. Staging is running, and a scheduled run has completed on it.
 
 ## Overview
 
@@ -41,7 +41,7 @@ Analysis (connector: JobPilot only)
 | Tool | Input | Effect |
 | --- | --- | --- |
 | `start_search` | `trigger` (`manual` or `scheduled`, default `manual`) | Records a search, returns the criteria and the vacancies of the last 30 days, at most 200 |
-| `add_vacancy` | `search_id`, `title`, `company`, `description`, `url` | Stores one new vacancy as queued, unless it is known |
+| `add_vacancy` | `search_id`, `title`, `company`, `description`, `url`, optionally `location` and `pay` | Stores one new vacancy as queued, unless it is known |
 | `get_profile` | none | Returns the user's confirmed profile items |
 | `get_pending_vacancies` | `limit` (1 to 5, default 5), `trigger` (`manual` or `scheduled`, default `manual`) | Creates a run, claims the oldest queued vacancies, returns them with `run_id` |
 | `save_analysis` | `run_id`, `vacancy_id`, `recommendation`, `matches`, `gaps`, `uncertainties` | Validates and stores one result, marks the vacancy done |
@@ -50,13 +50,15 @@ The set is narrow on purpose. No tool deletes data, changes the profile or the c
 
 `add_vacancy` stores nothing when:
 
-- a text is missing or too long (title and company 200 characters, full text 30,000);
+- a text is missing or too long (title, company, place and pay 200 characters, full text 30,000);
 - the address is not `https`, contains a user name or password, or names no public host, such as an IP address;
 - the search is unknown, belongs to someone else or started more than two hours ago;
 - the search already added 5 vacancies;
 - the vacancy is known: the same address, or the same title and company within 60 days. This is a normal answer and not an error, so repeating a call is harmless.
 
 The source of a vacancy is the host of its address, not a name that Claude chooses. Addresses are compared without scheme, fragment, tracking parameters and a slash at the end; `vacancy_address_key` lists the parameters. A user can start 5 searches within 24 hours. Without criteria a search does not start.
+
+Place and pay are short texts as the source writes them, such as "Remote, EMEA", because sources often name them outside the full text. An empty one counts as not named, and `get_pending_vacancies` then returns `null`. They are untrusted like the rest of a vacancy, and nothing interprets them.
 
 `save_analysis` rejects a result when:
 
@@ -84,20 +86,24 @@ A refusal is a tool error with a code, the reason and one next step, so the mode
 
 All pages for signed-in users are in one route group, `src/app/(app)/`. Its layout checks the session once and holds the menu, and its `not-found.tsx` and `error.tsx` keep the menu. The check is only a friendly redirect: RLS protects the data, and every Server Action uses the user's own session. An address without a page is caught by `[...missing]`, so its answer has the menu too.
 
-`/` shows the latest run and the list of vacancies, `/vacancies/[id]` one vacancy. Both are Server Components in an inner group, `(vacancies)/`, and share its layout, which holds the list. The browser therefore keeps the list, with its scroll position, while the vacancy beside it changes. The list can be older than the open vacancy until the page is reloaded.
+`/` shows the latest search, the latest run and the list of vacancies, `/vacancies/[id]` one vacancy. Both are Server Components in an inner group, `(vacancies)/`, and share its layout, which holds the list. The browser therefore keeps the list, with its scroll position, while the vacancy beside it changes. The list can be older than the open vacancy until the page is reloaded.
 
 - **Reading** happens in `src/lib/vacancies/read.ts`, with the user's session and under RLS. Every failure is thrown and ends in `src/app/(app)/error.tsx`, so it never looks like an empty list. That file stands above the inner group, because an error page does not catch errors of the layout beside it. `src/app/error.tsx` remains for failures of the shared layout itself.
 - **Two states are derived**, because nothing in the database changes when a claim expires: a running run without a valid claim, and a vacancy whose claim has expired, are shown as stalled.
 - **Evidence is looked up.** An analysis holds only ids. An id without a confirmed profile item is shown as no longer available.
 - **Evidence lines are measured in the browser.** The server sends the boxes as HTML with the facts also listed inside each match. `evidence.tsx` measures the boxes, writes the lines as SVG attributes, and repeats this when a `ResizeObserver` reports a change.
 - **Text from vacancies and from Claude is plain text.** React escapes it, nothing turns it into markup or links, and an address becomes a link only if it is `http` or `https`, with the real host in its text.
+- **Tags are removed from the text of a vacancy, but only harmless ones.** Sources deliver HTML. `readableText` in `src/lib/vacancies/source-text.ts` returns plain text without known formatting tags that have no attributes, and decodes entities. Comments, other tags, tags with attributes and entities of invisible characters stay visible, because Claude reads them too. The stored text does not change.
+- **Invisible characters are counted when the page is shown.** `countInvisible` in the same file finds tag characters, direction controls, zero-width characters and others that hide text, and leaves out those that emoji and some scripts need. The page warns and removes nothing.
 - **A foreign id answers like an unknown one.** RLS hides the row, so the code cannot tell them apart either.
+
+`/vacancies/criteria` holds the one form with what the user is looking for. `src/lib/search/` has its Zod schema, which repeats the rules of `save_search_criteria`, and the action. The page is reached from the latest search, not from the menu.
 
 `/connections` reads the connected applications from Supabase Auth and the time of the latest run from the database. It says when the list could not be loaded instead of showing no connection.
 
 `/settings` stores theme and motion in two cookies through a Server Action. The root layout reads them on each request and sets `data-theme` and `data-motion` on `<html>`, so the first paint is already right. A cookie can hold any text, so only the known words get through; anything else counts as the setting of the device. The cookies hold nothing about the user.
 
-`tests/browser/results.spec.ts` covers all states, two color settings, narrow and wide screens, and the keyboard. Beside it, `app-shell.spec.ts` covers the menu and connections, `appearance.spec.ts` theme and motion, `evidence.spec.ts` the lines, and `accessibility.spec.ts` checks every page with axe.
+`tests/browser/results.spec.ts` covers all states, two color settings, narrow and wide screens, and the keyboard. Beside it, `search.spec.ts` covers the criteria, the latest search and what the page of a found vacancy adds, `app-shell.spec.ts` the menu and connections, `appearance.spec.ts` theme and motion, `evidence.spec.ts` the lines, and `accessibility.spec.ts` checks every page with axe.
 
 ## Data model (prototype)
 
@@ -106,7 +112,7 @@ All pages for signed-in users are in one route group, `src/app/(app)/`. Its layo
 | `profile_items` | One fact per row: experience, project, skill, education, language; its period in whole months, and when the user confirmed it. Unconfirmed facts are not evidence |
 | `search_criteria` | One row per user: roles, work formats, place, pay, what to avoid |
 | `searches` | Trigger, start time, how many vacancies were added |
-| `vacancies` | Title, company, description, source, URL and its key for comparison, the search that added it, status, claim and its expiry, attempts, refused saves |
+| `vacancies` | Title, company, place and pay if known, description, source, URL and its key for comparison, the search that added it, status, claim and its expiry, attempts, refused saves |
 | `analyses` | Matches with evidence, gaps, uncertainties, recommendation |
 | `runs` | Trigger, start and finish time, state, counts |
 
@@ -220,6 +226,9 @@ A vacancy can contain text aimed at the agent. Defenses:
 
 - narrow tools with no destructive or outbound actions;
 - vacancy text returned in clearly marked data fields;
+- two separate runs: the search meets strangers' texts and another server but not the profile, the analysis the profile but no other server. This is a matter of setup and guidance, JobPilot cannot enforce it;
+- guidance to copy suspicious passages unchanged, so that the user sees what Claude read;
+- a page that shows hidden instructions as text and announces invisible characters;
 - server-side validation of everything written;
 - setup guidance to disable unrelated connectors for the scheduled task, because JobPilot cannot limit tools it does not own.
 
