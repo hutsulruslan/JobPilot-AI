@@ -24,8 +24,8 @@
 
 ## 5. Trial with an agent
 
-- [ ] 5.1 With fictional criteria, run a search after several decisions with reasons and one without them; record whether the choice changed for the stated reasons and whether a reason was sent to a source
-- [ ] 5.2 Run an analysis that replaces an old one; delete the real vacancies afterwards
+- [x] 5.1 With fictional criteria, run a search after several decisions with reasons and one without them; record whether the choice changed for the stated reasons and whether a reason was sent to a source
+- [x] 5.2 Run an analysis that replaces an old one; delete the real vacancies afterwards
 
 ## 6. Integration
 

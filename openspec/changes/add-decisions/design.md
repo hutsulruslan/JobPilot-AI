@@ -95,6 +95,23 @@ After a decision the user stays on the vacancy, and the page shows the decision 
 
 One migration. Existing vacancies have no decision and stay in the list. To undo it, restore the four functions and drop the new columns, functions and role; decisions are lost.
 
+## Trial
+
+On 2027-01-02, locally, with a fictional feed of 14 vacancies in place of Djinni. Each run was a new Claude Sonnet 5.6 subagent with the same criteria and the prompt from `docs/staging-setup.md`. It called the tools through an MCP client on the command line. Each run added five vacancies.
+
+| Runs | Earlier decisions | Result |
+| --- | --- | --- |
+| 2 | None | Both added the online shop, one also the marketplace |
+| 2 | Declined betting and late calls with reasons, a hospital without one; applied to an online shop | Neither added betting or late calls, both added the shop and the marketplace. One added the hospital: no rule was made from it |
+| 2 | Declined an online shop with a reason, a ticket office without one; applied to a hospital | Neither added the shop or the marketplace, and both named the reason. The hospital came first |
+
+- The last pair shows the effect. The first reasons were a weak test, because the runs without decisions also avoided late calls and mostly betting.
+- No reason, and no word from one, was in any call of a tool. Djinni would have received only `react`, `frontend`, `front-end`, `vue` and `typescript`.
+- One run stretched the reason from shops to a ticket seller with a checkout. It said so in its summary.
+- A new analysis replaced the old one, and the run left out the applied and the declined vacancy.
+
+Six runs are few, and the feed was small and clear. Watch the real searches.
+
 ## Open Questions
 
 None. The names "I applied", "Later" and "Not for me" were approved with the mockups on 2027-01-02.
