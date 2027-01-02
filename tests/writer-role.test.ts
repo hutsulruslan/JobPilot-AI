@@ -1,6 +1,6 @@
 import type { TransactionSql } from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { addProfileItem, addVacancies, connectAsAdmin, createUser, deleteUser, single, type TestUser } from "./support/local";
+import { addProfileItem, addVacancies, addVacancy, connectAsAdmin, createUser, deleteUser, single, type TestUser } from "./support/local";
 
 // The roles behind the writing functions. Their limits are what keeps security definer safe here.
 const admin = connectAsAdmin();
@@ -8,6 +8,7 @@ const functionsOf = {
   analysis_writer: ["claim_vacancies", "refuse_analysis", "save_analysis"],
   profile_writer: ["delete_profile_item", "save_profile_item", "save_search_criteria"],
   vacancy_finder: ["add_vacancy", "count_djinni_call", "start_search"],
+  vacancy_keeper: ["add_own_vacancy", "decide_vacancy", "request_analysis"],
 };
 type Writer = keyof typeof functionsOf;
 const writers = Object.keys(functionsOf) as Writer[];
@@ -53,6 +54,9 @@ describe("permissions", () => {
       "analysis_writer insert analyses": [
         "gaps", "matches", "recommendation", "run_id", "uncertainties", "user_id", "vacancy_id",
       ],
+      "analysis_writer update analyses": [
+        "created_at", "gaps", "matches", "recommendation", "run_id", "uncertainties",
+      ],
       "analysis_writer insert runs": ["claimed_count", "finished_at", "status", "trigger", "user_id"],
       "analysis_writer update runs": ["analyzed_count", "failed_count", "finished_at", "status"],
       "analysis_writer update vacancies": [
@@ -71,6 +75,10 @@ describe("permissions", () => {
       "vacancy_finder insert vacancies": [
         "company", "description", "location", "pay", "search_id", "source", "title", "url", "user_id",
       ],
+      "vacancy_keeper insert vacancies": [
+        "company", "description", "location", "pay", "source", "title", "url", "user_id",
+      ],
+      "vacancy_keeper update vacancies": ["attempts", "decided_at", "decision", "decision_reason", "status"],
     });
   });
 
@@ -122,6 +130,7 @@ describe("row level security for the roles", () => {
     [user, other] = await Promise.all([createUser(admin), createUser(admin)]);
     for (const owner of [user, other]) {
       await addVacancies(admin, owner, 2);
+      await addVacancy(admin, owner, { title: "Analyzed", analysis: { recommendation: "apply" } });
       await addProfileItem(admin, owner, "SQL");
       await owner.client.rpc("claim_vacancies", { p_limit: 1, p_trigger: "manual" });
       await owner.client.rpc("save_search_criteria", { p_roles: ["QA"] });
@@ -154,8 +163,9 @@ describe("row level security for the roles", () => {
     const changed = await asWriter("analysis_writer", { sub: user.id }, async (tx) => [
       await tx`update public.vacancies set refused_saves = 1 returning user_id`,
       await tx`update public.runs set analyzed_count = 1 returning user_id`,
+      await tx`update public.analyses set recommendation = 'skip' returning user_id`,
     ]);
-    expect(changed.map((rows) => rows.map((row) => row.user_id))).toEqual([[user.id, user.id], [user.id]]);
+    expect(changed.map((rows) => rows.map((row) => row.user_id))).toEqual([Array(3).fill(user.id), [user.id, user.id], [user.id]]);
   });
 
   /** What a change without any filter reaches. */
@@ -185,7 +195,16 @@ describe("row level security for the roles", () => {
     expect(await changeAllSearches({ sub: user.id, client_id: "any" })).toEqual([user.id]);
   });
 
+  const decideAll = (claims: object) =>
+    asWriter("vacancy_keeper", claims, (tx) => tx`
+      update public.vacancies set decision = 'applied', decided_at = now() returning user_id`).then((rows) => rows.map((row) => row.user_id));
+
+  it("decides only about the user's own vacancies when there is no filter", async () => {
+    expect(await decideAll({ sub: user.id })).toEqual(Array(3).fill(user.id));
+  });
+
   it("changes nothing without a user", async () => {
+    expect(await decideAll({})).toEqual([]);
     expect(await changeAllCriteria({})).toEqual([]);
     expect(await changeAllSearches({})).toEqual([]);
     const changed = await asWriter("analysis_writer", {}, (tx) => tx`update public.vacancies set refused_saves = 1 returning id`);
@@ -194,8 +213,13 @@ describe("row level security for the roles", () => {
   });
 
   // The functions refuse such a token first. This is for a later function that forgets to.
-  it("changes no facts and no criteria for a connected application", async () => {
+  it("changes no facts, criteria or decisions for a connected application", async () => {
     for (const client_id of ["c0000000-0000-4000-8000-000000000001", "", null]) {
+      expect(await decideAll({ sub: user.id, client_id })).toEqual([]);
+      await expect(
+        asWriter("vacancy_keeper", { sub: user.id, client_id }, (tx) => tx`
+          insert into public.vacancies (user_id, title, description) values (${user.id}, 'Invented', '')`),
+      ).rejects.toMatchObject({ code: "42501", message: expect.stringContaining("row-level security") });
       expect(await changeAllFacts({ sub: user.id, client_id })).toEqual([[], []]);
       await expect(
         asWriter("profile_writer", { sub: user.id, client_id }, (tx) => tx`
@@ -210,9 +234,8 @@ describe("row level security for the roles", () => {
   });
 
   it("cannot create rows for another user", async () => {
-    const run = single(await admin`select id from public.runs where user_id = ${other.id}`);
     const vacancy = single(
-      await admin`select id from public.vacancies where user_id = ${other.id} and claimed_by_run_id = ${run.id}`,
+      await admin`select id, claimed_by_run_id from public.vacancies where user_id = ${other.id} and status = 'analyzing'`,
     );
     const refused = { code: "42501", message: expect.stringContaining("row-level security") };
     await expect(
@@ -221,7 +244,7 @@ describe("row level security for the roles", () => {
     await expect(
       asWriter("analysis_writer", { sub: user.id }, (tx) => tx`
         insert into public.analyses (user_id, vacancy_id, run_id, recommendation)
-        values (${other.id}, ${vacancy.id}, ${run.id}, 'apply')`),
+        values (${other.id}, ${vacancy.id}, ${vacancy.claimed_by_run_id}, 'apply')`),
     ).rejects.toMatchObject(refused);
     await expect(
       asWriter("profile_writer", { sub: user.id }, (tx) => tx`
@@ -234,9 +257,11 @@ describe("row level security for the roles", () => {
     await expect(
       asWriter("vacancy_finder", { sub: user.id }, (tx) => tx`insert into public.searches (user_id, trigger) values (${other.id}, 'manual')`),
     ).rejects.toMatchObject(refused);
-    await expect(
-      asWriter("vacancy_finder", { sub: user.id }, (tx) => tx`
-        insert into public.vacancies (user_id, title, description) values (${other.id}, 'Invented', '')`),
-    ).rejects.toMatchObject(refused);
+    for (const writer of ["vacancy_finder", "vacancy_keeper"] as const) {
+      await expect(
+        asWriter(writer, { sub: user.id }, (tx) => tx`
+          insert into public.vacancies (user_id, title, description) values (${other.id}, 'Invented', '')`),
+      ).rejects.toMatchObject(refused);
+    }
   });
 });

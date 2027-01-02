@@ -24,6 +24,7 @@ type SearchStart =
       search_id: string;
       criteria: { roles: string[]; work_formats: string[]; location: string; pay: string; avoid: string };
       known_vacancies: { title: string; company: string | null; url: string | null }[];
+      decisions: { title: string; company: string | null; decision: string; reason: string | null }[];
     }
   | { result: "no_criteria" }
   | { result: "search_limit_reached"; max_searches: number; next_search_at: string };
@@ -55,8 +56,10 @@ export async function startSearch(database: UserDatabase, input: unknown) {
         search_id: search.search_id,
         criteria: search.criteria,
         known_vacancies: { untrusted_content: search.known_vacancies },
+        // The user wrote the reason, a stranger the title and the company.
+        decisions: search.decisions.map(({ decision, reason, ...vacancy }) => ({ decision, reason, untrusted_content: vacancy })),
         next_step:
-          "Search each job source that you have for these criteria, leave out the known vacancies, and call add_vacancy for at most 5 of the most promising ones in total. Do not call get_profile.",
+          "Search each job source that you have for these criteria, leave out the known vacancies, and call add_vacancy for at most 5 of the most promising ones in total. Use the decisions only to choose between vacancies that fit the criteria, and never send a reason to a source. Do not call get_profile.",
       });
   }
 }
