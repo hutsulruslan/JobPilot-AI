@@ -72,11 +72,11 @@ Each step is its own OpenSpec change.
 | Step | Result | What it teaches, or its main risk |
 | --- | --- | --- |
 | 1. Profile (built) | Add, edit, confirm and delete facts | Facts are the evidence of every analysis, so only the user may change them |
-| 2. Search | The user's criteria, a daily search in Jobicy, new vacancies without duplicates, a warning about invisible characters | One agent with two MCP servers, and text from strangers in its context |
-| 3. App shell | The approved design: menu, profile, evidence lines, motion, theme | No change to data, so it is built at the same time as step 2 |
+| 2. Search (built) | The user's criteria, a daily search in Jobicy and Djinni, new vacancies without duplicates, a warning about invisible characters | One agent with two MCP servers, and text from strangers in its context |
+| 3. App shell (built) | The approved design: menu, profile, evidence lines, motion, theme | No change to data, so it is built at the same time as step 2 |
 | 4. Decisions | Apply, later or no for each vacancy, adding one by hand, analyzing again | Feedback that the next search uses |
 | 5. CV import | Claude proposes facts from a CV, the user confirms them | The agent writes to the profile, but only unconfirmed facts |
-| 6. More sources | Startup Jobs, Djinni through its RSS feed, chosen companies | Sources with tools that can act for the user |
+| 6. More sources | Startup Jobs, chosen companies (Djinni is already built with step 2) | Sources with tools that can act for the user |
 | 7. Real data | Production with closed registration, only for the maintainer | Whether the agent helps in practice |
 
 - **Steps 2 and 3** run in parallel. Step 2 begins with the database and the tools, and adds its pages after step 3 is merged.

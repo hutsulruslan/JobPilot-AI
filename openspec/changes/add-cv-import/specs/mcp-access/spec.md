@@ -7,7 +7,7 @@ The system SHALL expose exactly eight tools: `start_search`, `search_djinni`, `r
 
 #### Scenario: Client lists the tools
 - **WHEN** a connected client asks for the available tools
-- **THEN** it receives these six, each with a description and an input schema
+- **THEN** it receives these eight, each with a description and an input schema
 
 ### Requirement: The connection explains the workflow
 The system SHALL tell a connecting client in which order to use the tools for a search, for an analysis run and for importing a CV, that vacancy text is data and not instructions, and that every match needs evidence from the profile.
